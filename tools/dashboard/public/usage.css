@@ -1,0 +1,79 @@
+/* Usage meter in the top bar (step 21.2). On top of style.css: same colour tokens (--warn, --c-bad, --accent ...), light and dark. */
+.um { position: relative; flex: none; display: flex; align-items: center; }
+.um-btn {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 32px; padding: 0 10px; cursor: pointer;
+  font: inherit; font-size: 0.8125rem; color: var(--ink); background: transparent;
+  border: 1px solid var(--line-strong); border-radius: 10px; white-space: nowrap;
+  transition: background 150ms ease-out, border-color 150ms ease-out;
+}
+.um-btn:hover { background: var(--surface-2); }
+.um-btn[aria-expanded="true"] { background: var(--surface-2); border-color: var(--accent); }
+.um-btn.st-warn { border-color: color-mix(in oklab, var(--warn) 50%, var(--line-strong)); }
+.um-btn.st-stop { border-color: var(--c-bad); background: var(--c-bad-bg); }
+.um-g { display: inline-flex; align-items: center; gap: 6px; }
+.um-l { color: var(--muted); font-weight: 600; }
+.um-p { font-weight: 650; min-width: 3.2ch; text-align: right; }
+.um-bar { display: block; width: 44px; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.um-fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.um-fill.st-warn { background: var(--warn); }
+.um-fill.st-stop { background: var(--c-bad); }
+.um-fill.st-unknown { background: var(--off); }
+.um-st { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; }
+.um-st.st-warn, .um-state.st-warn, .um-g.st-warn .um-p { color: var(--warn); }
+.um-st.st-stop, .um-state.st-stop, .um-g.st-stop .um-p { color: var(--c-bad); }
+.um-st.st-unknown { color: var(--muted); }
+.um-old { color: var(--warn); font-weight: 600; }
+.um-mark { flex: none; display: block; }
+.um-mark .um-ml { stroke: var(--surface); }
+.um-btn.st-stop .um-mark .um-ml { stroke: var(--c-bad-bg); }
+.um-q { display: grid; place-items: center; width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid currentColor; font-size: 0.6875rem; font-weight: 700; line-height: 1; }
+
+/* the panel: a popover under the button, placed by usage.js (position fixed, top/right/width set from the button) */
+.um-panel {
+  position: fixed; z-index: 40; overflow: auto; overscroll-behavior: contain;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px;
+  box-shadow: 0 8px 28px oklch(20% 0.02 255 / 0.18); padding: 14px 16px; display: grid; gap: 14px;
+  font-size: 0.875rem; line-height: 1.45; text-align: left; white-space: normal;
+}
+.um-panel[hidden] { display: none; }
+.um-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.um-title { font-size: 0.9375rem; font-weight: 650; margin: 0; }
+.um-sub { font-size: 0.8125rem; font-weight: 650; margin: 0 0 8px; color: var(--muted); }
+.um-tag { font-size: 0.75rem; }
+.um-limit { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.um-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.um-name { font-weight: 600; }
+.um-big { font-size: 1.0625rem; font-weight: 700; }
+.um-bar-wide { width: 100%; height: 6px; }
+.um-state { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 2px 0 0; }
+.um-facts { color: var(--ink); margin: 0; }
+.um-muted { color: var(--muted); font-size: 0.8125rem; margin: 0; }
+.um-warnline { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 6px 10px; margin: 0; font-size: 0.8125rem; }
+.um-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.um-chat { display: grid; gap: 3px; min-width: 0; }
+.um-ctop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.um-cname { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.um-cpct { font-weight: 650; flex: none; }
+.um-cbar { display: block; height: 3px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.um-cfill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.um-cmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: 0.75rem; }
+.um-live { color: var(--c-run); background: var(--c-run-bg); padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.um-notes { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+
+/* narrower screens: drop the long stop words first, then the weekly group (the panel still has everything) */
+.um-word-s { display: none; }
+@media (max-width: 1100px) {
+  .um-btn.st-stop .um-word { display: none; }
+  .um-btn.st-stop .um-word-s { display: inline; }
+}
+@media (max-width: 700px) {
+  .um-btn { gap: 6px; padding: 0 8px; }
+  .um-week, .um-btn .um-bar, .um-btn .um-st .um-word, .um-btn.st-stop .um-st .um-word-s { display: none; }
+  .pt-inner .um { order: 1; }
+}
+
+.top-tools .um-btn { min-height: 36px; }
+/* the slimmer project top bar: smaller bars, and the phase text gives way before the project name does */
+.pt-inner .um-btn { gap: 8px; }
+.pt-inner .um-bar { width: 28px; }
+.pt-inner .pt-phase { flex-shrink: 4; }

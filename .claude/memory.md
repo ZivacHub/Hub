@@ -374,3 +374,9 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Not verified: the Settings page and the cost data against the real routes in Ivan's restarted Hub (he had not restarted it when this was written), the meter in the page (not built yet).
 - Lesson: one Sonnet helper of about 130k tokens plus the manager's checks moved the weekly limit by about 8 points on this Pro plan; plan waves by the meter (check with get_usage before and after each helper).
 - Chat rating: 4/5 - (no comment)
+
+## 2026-11-30 - 21.2 usage meter drawn in the page
+- What: tools/dashboard/public/usage.js + usage.css + usage-selftest.mjs (new), one slot and script line in index.html and project.html. Compact meter "5 h / Week" in the top bar, words and marks at the levels from the answer, a popover panel with reset time, source, age, alternatives, chats of the last 5 hours (the project's own first), notes. Polls 60 s, pauses when the tab is hidden, keeps old numbers marked "old" on a failed fetch. Also: docs/reference/FILEMAP.md made (pickup file map) and listed in docs/INDEX.md.
+- Why: Phase 21 step 21.2 page side (Ivan said "Start now" with the 5-hour limit at 58 percent).
+- Checks: usage-selftest 34/34, server self-test 0 FAIL, usage lib 67/67; screenshots docs/screenshots/usage-*.png looked at. Sonnet helper 144k tokens moved the 5-hour limit from 58 to 72 percent (weekly 17 to 19).
+- Lessons: the demo server port is set by HUB_PORT, there is no --port argument. Ivan's running Hub answers /api/usage with "not found" until he restarts it.
