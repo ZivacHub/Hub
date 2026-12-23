@@ -390,3 +390,8 @@ Layout: the two sections below. When a decision is answered, move its block from
 **Affects:** Phase 21
 
 **Gate answers (2026-11-24):** order = "Right after Phase 19 (Recommended)"; background pictures default = "On by default" (his choice, not my recommendation: so the settings file defaults to pictures ON, short summary after a phase, and he switches them off per project to save tokens); go = "Go, whole phase (Recommended)", which was worded with the file name `.claude/hub-settings.json` and the separate proposal for the workshop skills, so both stand as decided.
+
+## D62 — The Anthropic API key saved in Windows is removed   [decided 2026-12-24]
+**The owner said:** "Delete the antopics key, its been bugging us for long time now."
+**Result:** removed from his Windows user settings (the value was never read or shown). The Hub inherited it, which fits why the usage meter got no real numbers and could have charged Hub chats to the key instead of the Pro plan (the charging was not verified). Checked after: sign-in is claude.ai / Pro, and the Hub's usage check gives the app's numbers (5-hour 61, weekly 30). The running Hub keeps its old copy until it is restarted. The old orchestration project has its own key setting in its own file, not touched.
+**Affects:** Phases 14, 19, 21 (21.2), 24; confirms D2 (no Anthropic API key)
