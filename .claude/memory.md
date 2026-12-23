@@ -380,3 +380,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Why: Phase 21 step 21.2 page side (Ivan said "Start now" with the 5-hour limit at 58 percent).
 - Checks: usage-selftest 34/34, server self-test 0 FAIL, usage lib 67/67; screenshots docs/screenshots/usage-*.png looked at. Sonnet helper 144k tokens moved the 5-hour limit from 58 to 72 percent (weekly 17 to 19).
 - Lessons: the demo server port is set by HUB_PORT, there is no --port argument. Ivan's running Hub answers /api/usage with "not found" until he restarts it.
+
+## 2026-12-23 to 24 - Usage meter confirmed on real data (21.2 done), API key removed (D62), Phases 22 to 24 proposed
+- What: 21.2 ticked: the Hub and the app show the same numbers (68 / 31 percent). Proposed Phases 22 (memory network), 23 (who is doing what), 24 (talk to the manager) added for later, with a measured cost of a live picture.
+- Lesson: the meter said "not available" only inside the running Hub. Cause: a Windows user setting ANTHROPIC_API_KEY, which programs started from the desktop inherit but this chat does not, so a test from the chat passed. When something works from a chat but not in the Hub, compare the Windows user settings first (names only, never values). A running Hub keeps old settings until it is restarted.
+- Next: 21.3 "Save and continue in a new chat" (check the limits first).
