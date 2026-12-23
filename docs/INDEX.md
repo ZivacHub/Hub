@@ -28,6 +28,7 @@ Every document with "read when". Keep this list current: new doc => new row, sam
 | docs/plan/phases/21-usage-meter.md | building or changing the usage meter (Phase 21): GET /api/usage shape, sources (claude / app history / estimate), levels, calibration, caching |
 | docs/plan/phases/21-settings.md | building or changing the Hub settings (Phase 21): definitions, files written, GET /api/settings and settings-set contract |
 | docs/plan/phases/21-cost-view.md | building or changing the cost view data (Phase 21): shape, sources, weighting, exact vs estimate |
+| docs/plan/phases/22-23-24-memory-chats-manager.md | working on Phase 22 (memory network), 23 (who is doing what) or 24 (talk to the manager): his words, what each waits for, measured cost of a live picture |
 | docs/reference/ORCHESTRATION_IDEAS.md | designing the Hub's usage meter, budget warnings, cost view or phase-report page (Phase 21, 18): ideas from Ivan's older orchestration project, no code |
 | docs/plan/phases/10-dashboard-always-on.md | working on Phase 10 (dashboard starts with Windows, security pass) |
 | docs/plan/phases/04-answer-decisions-by-voice.md | working on Phase 4 |

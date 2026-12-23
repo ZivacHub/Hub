@@ -1,5 +1,5 @@
 # Hub — Plan board
-Status: APPROVED 2026-11-02 (Ivan: "Approve (Recommended)")        Plan version: 3        Last changed: 2026-11-17
+Status: APPROVED 2026-11-02 (Ivan: "Approve (Recommended)")        Plan version: 4        Last changed: 2026-12-23
 Goal and non-negotiables: docs/PRODUCT.md. Every decision: docs/DECISIONS.md. Detail of each phase: docs/plan/phases/ (one file per phase).
 This file stays SMALL on purpose: the tick-list, the rules and the change log. It is read at the start of every session.
 
@@ -114,6 +114,21 @@ and has a detail file `docs/plan/phases/<NN>-<name>.md` (NN = the phase number, 
   - [ ] 20.1 A network drawing on the Helpers screen: the manager chat at the top, below it every helper task as a node with its model (Haiku / Sonnet / Opus), the task, its state and tokens, lines from the manager to each task; read-only, from the helper records (Phase 15 data)
   - [ ] 20.2 Click a node to see what that helper was asked and what it reported; live while helpers run
   - [ ] 20.3 Milestone: Ivan reads one real phase as a picture and says what to change
+- [ ] Phase 22 — Memory network, live: every note a dot, only what is really used lights up (Ivan's wish 2026-12-23; PROPOSED for later, gate not run; waits for workshop phases 10 and 11)
+  - [ ] 22.1 Read the notes and links from the workshop's files, read-only
+  - [ ] 22.2 The picture, standing still: dots, thin lines, one colour per project, filter by project, click a dot to read the note
+  - [ ] 22.3 Only the notes and links a chat really used light up, as it happens
+  - [ ] 22.4 Quiet: nothing drawn when hidden, no glow in game mode, measured
+  - [ ] 22.5 Milestone: Ivan watches a real chat use the memory and says what to change
+- [ ] Phase 23 — Who is doing what: extends the "Running now" panel (Ivan's wish 2026-12-23; PROPOSED for later, gate not run; waits for workshop phase 12)
+  - [ ] 23.1 Join the workshop's shared list to the Running now feed: task, graphics card or heavy program, waits for whom
+  - [ ] 23.2 Show it in the same "Running now" panel
+  - [ ] 23.3 Milestone: Ivan looks at it while several chats work and says what to change
+- [ ] Phase 24 — Talk to the manager: one box, and what it handed to whom (Ivan's wish 2026-12-23; PROPOSED for later, gate not run; after Phases 20 and 23, waits for workshop phase 12)
+  - [ ] 24.1 Find the safe way for the box to reach the manager chat
+  - [ ] 24.2 The box: Ivan writes what he needs and sees which chat gets it
+  - [ ] 24.3 Handed to whom and what came back, drawn in the Phase 20 picture
+  - [ ] 24.4 Milestone: Ivan gives the manager one real task and says what to change
 - [ ] Phase 10 — Dashboard always on and safe (stage 3, no voice needed)
   - [-] 10.1 Starts with Windows and opens with one click or one short command — merged into 11.5 on 2026-11-07 (D24)
   - [ ] 10.2 Security pass on the page (this PC only, nothing editable, no keys shown)
@@ -171,6 +186,7 @@ and has a detail file `docs/plan/phases/<NN>-<name>.md` (NN = the phase number, 
 - **Where things go:** step detail -> the phase file. Decisions -> docs/DECISIONS.md (open ones as `[open]`). Skills list -> CLAUDE.md. Quality checklist and work split -> docs/reference/TASKS.md. Risks -> the phase file they belong to, or DECISIONS.md once the owner has to answer.
 
 ## Change log
+- 2026-12-23 (Ivan, pasted wishes: "Only add them to the plan as proposed phases for later and tell me where they fit. Do not build yet"): NEW proposed Phases 22 (memory network, live), 23 (who is doing what, extends "Running now") and 24 (talk to the manager), placed after Phase 20 and before Phase 10 so the security pass covers them. They wait for the workshop's data (workflow v9 queue, workshop phases 10 to 12). Wish 3 shares ONE picture with Phase 20 but stays its own phase, so Phase 20 is not blocked (proposed). Cost of a live picture measured with a throwaway test, numbers in docs/plan/phases/22-23-24-memory-chats-manager.md. No other phase changes; the next step stays the same.
 - 2026-11-24 (Phase 21 wiring, small steps): server routes GET /api/settings, action settings-set and GET /api/cost are wired and tested (server self-test 167 OK; Sonnet helper 131k tokens). After this helper the app showed the WEEKLY limit at 80 percent (5-hour 22 percent): helper work is PAUSED here (his stop sign is 90 percent); the meter in the page, the near-limit hand-off button and the cost page wait until the week is lighter or he says go.
 - 2026-11-24 (21.2 live check): Ivan signed the command line in again; the Hub live probe returned 5-hour 8 percent and weekly 72 percent with the reset times, identical to the app (in-app get_usage). Weekly 72 percent is above his 70 percent warning: helper waves are paused or kept small until it drops. 21.2 stays [~] until the meter is drawn in the page.
 - 2026-11-23 (Ivan's wishes about limits and cost, pasted with his OK to add them as a new phase and to run the gate first): new Phase 21 "Limits and cost" (usage meter, hand-off before the limit, settings per project, cost view, ideas from the old orchestration project), placed provisionally right after Phase 19 and before Phase 20 and 18; the order and the go wait for his answers to the gate. No other phase changes.
