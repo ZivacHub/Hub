@@ -6,6 +6,7 @@
 // The root element is built ONCE and kept in the page by project.js, so a refresh never loses the draft, the scroll place or open folds.
 // Safety: every piece of text goes in with textContent (via h()) or md.js (which never makes HTML from the text). No inline styles (the page's policy forbids them): sizes are set with element.style from here.
 import { renderMarkdown } from "./md.js";
+import { onUsage, handoffView } from "./usage.js";
 
 const ANSWER_MAX = 4000;
 const POLL_WORKING_MS = 15_000;
@@ -191,6 +192,7 @@ export function createChatView(deps) {
   let attSeq = 0, dragDepth = 0, pinBusy = false, copyTick = 0, lbOpener = "";
   const results = new Map();       // chat id -> last answer result of a closed app chat
   const rounds = new Map();        // chat id -> hand-off round { roundId, state, steps, error, next, result, finishedLocal, dismissed }
+  let usageSnap = null, usageSig = "";   // the usage meter's latest answer (21.3): near a limit the hand-off button becomes "Save and continue in a new chat"
   const st = {
     chat: null, id: null, visible: false,
     messages: [], total: 0, context: null, meta: null, savedOk: true,
@@ -340,6 +342,8 @@ export function createChatView(deps) {
       if (!ch) { ctxEl.replaceChildren(); askEl.replaceChildren(); askEl.hidden = true; return; }
       if (pct === null) {
         kids.push(h("p", { class: "cv-ctx-none" }, st.loading ? "Context: reading…" : "Context: not known"));
+        const ho = handoffView(usageSnap).near ? handoffControl(0) : null;   // near a limit the button is there even when the context is not known
+        if (ho) kids.push(ho);
       } else {
         const lv = ctxLevel(pct);
         const used = ctx.usedTokens, win = ctx.windowTokens;
@@ -355,7 +359,9 @@ export function createChatView(deps) {
       }
       const asks = [];
       if (st.ask && st.ask.where === "ctx") asks.push(askRow(st.ask));
-      if (st.roundMsg) asks.push(h("p", { class: "cv-ctx-err", role: "status" }, st.roundMsg));
+      const lim = handoffView(usageSnap);
+      if (lim.blocked && isHub() && !visibleRound()) asks.push(h("p", { class: "cv-ctx-err", role: "status" }, lim.why));
+      if (st.roundMsg && !(lim.blocked && lim.why.startsWith(st.roundMsg))) asks.push(h("p", { class: "cv-ctx-err", role: "status" }, st.roundMsg));
       ctxEl.replaceChildren(...kids);
       askEl.replaceChildren(...asks);
       askEl.hidden = !asks.length;
@@ -371,7 +377,7 @@ export function createChatView(deps) {
     if (rcValue() === true) return "Turn Remote Control off first.";
     if (!isResting()) return ch.state === "working" ? "Wait until Claude stops working." : "Only a resting chat can be handed off.";
     if (roundRunning()) return "A hand-off is already running.";
-    return "";
+    return handoffView(usageSnap).why;
   }
   // "Hand off and pick up": always there on Hub chats (D59); a glow from 60 percent (amber) and 80 percent (red-orange); pressed only by Ivan, after a question
   function handoffControl(pct) {
@@ -379,8 +385,9 @@ export function createChatView(deps) {
     if (visibleRound()) return null;
     const why = roundWhy();
     const asking = st.ask && st.ask.kind === "round";
+    const lim = handoffView(usageSnap);
     return h("div", { class: "cv-ho" },
-      h("button", { class: "btn cv-hobtn" + (pct >= NOW ? " primary glow-now" : pct >= SOON ? " glow-soon" : ""), type: "button", "data-k": "round", disabled: !!why || asking || st.sending, title: why || null, "aria-describedby": why ? "cv-ho-why" : null }, "Hand off and pick up"),
+      h("button", { class: "btn cv-hobtn" + (lim.blocked ? "" : pct >= NOW || lim.level === "stop" ? " primary glow-now" : pct >= SOON || lim.near ? " glow-soon" : ""), type: "button", "data-k": "round", disabled: !!why || asking || st.sending, title: why || null, "aria-describedby": why ? "cv-ho-why" : null }, lim.label),
       why ? h("span", { class: "sr", id: "cv-ho-why" }, why) : null);
   }
 
@@ -409,8 +416,8 @@ export function createChatView(deps) {
     else if (appId) items.push({ label: "Open this chat in the app", icon: "open", onSelect: () => openIn({ action: "chat-open-app", appId }) });
     if (isHub()) {
       items.push({ sep: true });
-      const why = answerWhy();
-      items.push({ label: "Hand off", disabled: !!why || !!st.ask || st.sending, reason: why, onSelect: () => startAsk("handoff") });
+      const why = answerWhy(), whyHo = why || handoffView(usageSnap).why;
+      items.push({ label: "Hand off", disabled: !!whyHo || !!st.ask || st.sending, reason: whyHo, onSelect: () => startAsk("handoff") });
       items.push({ label: "Pick up", disabled: !!why || !!st.ask || st.sending, reason: why, onSelect: () => startAsk("pickup") });
     }
     if (resumable()) items.push({ label: "Resume: write the next message", icon: "play", onSelect: () => { if (!ta.disabled) { ta.focus(); composer.scrollIntoView({ block: "nearest" }); } } });
@@ -420,6 +427,15 @@ export function createChatView(deps) {
     return items;
   }
   function openChatMenu() { openMenu({ items: chatMenuItems(), label: "Chat menu", anchor: menuBtn, returnTo: () => menuBtn }); }
+
+  onUsage((snap) => {
+    usageSnap = snap;
+    const v = handoffView(snap), sig = `${v.level}|${snap.handoff ? snap.handoff.text : ""}`;
+    if (sig === usageSig) return;
+    usageSig = sig;
+    if (st.ask && st.ask.kind === "round") { if (v.blocked) st.ask = null; else { st.ask.text = v.question; st.ask.extra = v.extra; } }
+    if (st.chat) drawContext();
+  });
 
   // ---------- hand-off progress ----------
   function drawRound() {
@@ -1287,7 +1303,7 @@ export function createChatView(deps) {
     }
     else if (kind === "round") {
       if (!isHub()) return;
-      a = { where: "ctx", text: "Hand off and pick up?", extra: "This tells the chat to write its hand-off, then starts a new chat that picks up. Your old chat stays in All chats.", body: { action: "chat-handoff-round", id: st.id } };
+      a = { where: "ctx", text: handoffView(usageSnap).question, extra: handoffView(usageSnap).extra, body: { action: "chat-handoff-round", id: st.id } };
     }
     if (!a) return;
     st.ask = { ...a, kind, chatId: st.id, fresh: true };

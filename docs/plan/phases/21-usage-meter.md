@@ -33,7 +33,14 @@ Picking: `claude` if it has a number not older than 15 minutes, else fresh `app-
 ## Levels
 - `data/hub-usage-config.json` in the Hub folder (git-ignored), optional: `{ "warnAt": 70, "stopAt": 90, "neverAbove": 95 }`. Each 0-100, warnAt below stopAt, neverAbove not below stopAt. Wrong or unreadable: the defaults 70 / 90 / 95 and a plain `problem` line (also in `notes`).
 - `status` per limit: `stop` at or above stopAt, `warn` at or above warnAt, else `ok`; `unknown` without a number. `overall` = the worse of the two (ok < unknown < warn < stop).
-- `neverAbove` (95): only reported; the hand-off button (21.3) must not start a round above it.
+- `neverAbove` (95): above it no hand-off round starts (21.3, below).
+
+## The hand-off near a limit (21.3)
+- `handoff` in the answer (`handoffGate` in lib/usage.mjs) = the worst limit in one object: `{ level: ok | warn | stop | blocked | unknown, limit, percent, resetsAt, resetsAtGuess, sure, text, reason }`. The page and the server read the same one.
+- `blocked` = above `neverAbove` on a real, fresh number (`claude` or a fresh `app-history`). An estimate or an old number warns but never blocks: the estimate was seen at 97 to 100 percent while the real number was 61 to 74.
+- Page (chatview.js, texts in `handoffView` of usage.js; `onUsage` passes on the meter's own answer, no second request): from `warn` the chat's "Hand off and pick up" button becomes "Save and continue in a new chat" and glows; it asks first; `blocked` = switched off with the reason and reset time shown.
+- Server: `chat-handoff-round` asks the meter again and refuses when `blocked`, so an old page cannot start one. No number = the round's own checks decide.
+- Only for Hub chats: the Hub cannot write into a chat that is open in the Claude app (T9).
 
 ## Shape (example, shortened)
 ```json
@@ -45,6 +52,7 @@ Picking: `claude` if it has a number not older than 15 minutes, else fresh `app-
     "weekly":   { "percent": 41, "resetsAt": "2026-11-27T10:00:00.000Z", "resetsAtGuess": true, "source": "app-history", "asOf": "...", "ageMinutes": 6, "stale": false, "status": "ok", "alternatives": [ ... ] }
   },
   "overall": "warn",
+  "handoff": { "level": "warn", "limit": "fiveHour", "percent": 74, "resetsAt": null, "resetsAtGuess": false, "sure": true, "text": "5-hour limit is at 74 percent", "reason": null },
   "levels": { "warnAt": 70, "stopAt": 90, "neverAbove": 95, "source": "default" },
   "live": { "state": "not-available", "checkedAt": "...", "nextTryAt": "...", "variants": [ { "name": "Opus, 7 days", "percent": 10, "resetsAt": "..." } ] },
   "history": { "found": true, "asOf": "...", "ageMinutes": 6, "samples": 125 },

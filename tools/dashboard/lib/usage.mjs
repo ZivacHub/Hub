@@ -440,14 +440,14 @@ export function makeUsage({ homeDir = homedir(), appDataDir = process.env.LOCALA
     });
     const roundW = (b) => ({ ...b, weighted: Math.round(b.weighted), helpers: { ...b.helpers, weighted: Math.round(b.helpers.weighted) } });
     const notes = [];
-    if (live.state === "not-available") notes.push("The command line gave no plan numbers (it is probably signed out: run 'claude /login' once in a terminal).");
+    if (live.state === "not-available") notes.push("Claude's command line gave no limit numbers (it may be signed out), so the Hub uses the next best source.");
     if (!hist.ok) notes.push(hist.problem === "missing" ? "The Claude app's usage history was not found." : "The Claude app's usage history could not be read.");
     if (!sc.ok) notes.push("The saved chats folder could not be read, so there is no estimate.");
     if (lv.problem) notes.push(lv.problem);
 
     return {
       generatedAt: iso(t), demo: false,
-      limits, overall: worst(limits.fiveHour.status, limits.weekly.status),
+      limits, overall: worst(limits.fiveHour.status, limits.weekly.status), handoff: handoffGate(limits, lv),
       levels: { warnAt: lv.warnAt, stopAt: lv.stopAt, neverAbove: lv.neverAbove, source: lv.source, ...(lv.problem ? { problem: lv.problem } : {}) },
       live: { state: live.state, checkedAt: iso(live.checkedAt), nextTryAt: live.nextTryAt ? iso(live.nextTryAt) : null, ...(live.last && live.last.variants && live.last.variants.length ? { variants: live.last.variants } : {}) },
       history: hist.ok ? { found: true, asOf: iso(lastS.t), ageMinutes: age(lastS.t), samples: samples.length } : { found: false, problem: hist.problem },
@@ -461,6 +461,28 @@ export function makeUsage({ homeDir = homedir(), appDataDir = process.env.LOCALA
   return { snapshot, stats: () => ({ ...stats, cachedFiles: files.size }) };
 }
 
+/** "Save and continue in a new chat" (step 21.3): how near is the worst limit, and may a hand-off still start? One answer, used by the page AND by the
+ *  server's own check, so the two can never disagree. "blocked" (above neverAbove) only on a real, fresh number (claude, or the app's own history): the
+ *  Hub's estimate can be far off, so an estimate or an old number warns but never blocks.
+ *  -> { level: "ok"|"warn"|"stop"|"blocked"|"unknown", limit: "fiveHour"|"weekly"|null, percent, resetsAt, resetsAtGuess, sure, text, reason } */
+export function handoffGate(limits, levels = DEFAULT_LEVELS) {
+  const RANKS = { unknown: 0, ok: 1, warn: 2, stop: 3, blocked: 4 };
+  const NAMES = { fiveHour: "5-hour limit", weekly: "weekly limit" };
+  let best = null;
+  for (const k of ["fiveHour", "weekly"]) {
+    const l = limits && limits[k];
+    if (!l || typeof l.percent !== "number" || !Number.isFinite(l.percent)) continue;
+    const sure = (l.source === "claude" || l.source === "app-history") && !l.stale;
+    const level = l.percent > levels.neverAbove && sure ? "blocked" : l.percent >= levels.stopAt ? "stop" : l.percent >= levels.warnAt ? "warn" : "ok";
+    const shown = Math.floor(l.percent * 10) / 10;
+    const text = `${NAMES[k]} is at ${shown} percent${sure ? "" : l.source === "estimate" ? " (the Hub's own estimate)" : " (an old number)"}`;
+    const g = { level, limit: k, percent: l.percent, resetsAt: l.resetsAt || null, resetsAtGuess: !!l.resetsAtGuess, sure, text, reason: null };
+    if (level === "blocked") g.reason = `The ${NAMES[k]} is at ${shown} percent. Above ${levels.neverAbove} percent the Hub does not start a hand-off: it could stop halfway and work would be lost. Wait until the limit resets.`;
+    if (!best || RANKS[level] > RANKS[best.level] || (level === best.level && l.percent > best.percent)) best = g;
+  }
+  return best || { level: "unknown", limit: null, percent: null, resetsAt: null, resetsAtGuess: false, sure: false, text: "", reason: null };
+}
+
 /** --demo: a fixed made-up sample (one warning at 74 percent, one ok), for screenshots. Same shape as snapshot(). */
 export function demoUsage(t = Date.now()) {
   const at = (m) => new Date(t - m * MIN).toISOString();
@@ -471,13 +493,13 @@ export function demoUsage(t = Date.now()) {
     { sessionId: "c3d4e5f6", chatId: "s-c3d4e5f6", project: "THE UNMADE", name: "Enemy sprites", lastActive: at(140), weighted5h: 2310000, helperWeighted5h: 640000, share5h: 0.2, tokens: tk(220, 690000, 10300000, 80000), live: false },
     { sessionId: "d4e5f6a7", project: "Hub", lastActive: at(60 * 30), weighted5h: 0, helperWeighted5h: 0, share5h: 0, tokens: tk(0, 0, 0, 0), live: false },
   ];
-  return {
+  const out = {
     generatedAt: new Date(t).toISOString(), demo: true,
     limits: {
       fiveHour: { percent: 74, resetsAt: null, resetsAtGuess: false, source: "app-history", asOf: at(6), ageMinutes: 6, stale: false, status: "warn", alternatives: [{ source: "estimate", percent: 71.5, asOf: at(0), ageMinutes: 0, stale: false, basis: "app-value-plus-since" }] },
       weekly: { percent: 41, resetsAt: new Date(t + 3 * 24 * HOUR).toISOString(), resetsAtGuess: true, source: "app-history", asOf: at(6), ageMinutes: 6, stale: false, status: "ok", alternatives: [{ source: "estimate", percent: 43.2, asOf: at(0), ageMinutes: 0, stale: false, basis: "app-value-plus-since" }] },
     },
-    overall: "warn",
+    overall: "warn", handoff: null,
     levels: { ...DEFAULT_LEVELS, source: "default" },
     live: { state: "not-available", checkedAt: at(1), nextTryAt: new Date(t + 4 * MIN).toISOString() },
     history: { found: true, asOf: at(6), ageMinutes: 6, samples: 125 },
@@ -487,8 +509,9 @@ export function demoUsage(t = Date.now()) {
       week: { from: at(60 * 24 * 4), basis: "app-value-plus-since", tokens: tk(9800, 24100000, 610000000, 3900000), weighted: 110630000, replies: 3880, helpers: { tokens: tk(2100, 5200000, 120000000, 900000), weighted: 23000000, replies: 810 } },
     },
     chats, chatsTotal: chats.length,
-    notes: ["The command line gave no plan numbers (it is probably signed out: run 'claude /login' once in a terminal)."],
+    notes: ["Claude's command line gave no limit numbers (it may be signed out), so the Hub uses the next best source."],
   };
+  return { ...out, handoff: handoffGate(out.limits, out.levels) };
 }
 
 // ---------------------------------------------------------------- self-test (fakes only) ----------------------------------------------------------------
@@ -528,6 +551,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
 
   // ---- pure parts ----
   check("weights: fresh x1, cache write x1.25, cache read x0.1, output x5", weigh({ fresh: 100, cacheWrite: 1000, cacheRead: 10000, out: 10 }) === 100 + 1250 + 1000 + 50);
+  // the hand-off gate (21.3)
+  const gl = (p, o = {}) => ({ percent: p, source: "claude", stale: false, resetsAt: "2026-12-24T03:10:00.000Z", ...o });
+  const gate = (a, b, lv) => handoffGate({ fiveHour: a, weekly: b }, lv);
+  check("gate: 69.9 ok, 70 warn, 90 stop, 95 still stop, 95.1 blocked", [69.9, 70, 90, 95, 95.1].map((p) => gate(gl(p), gl(10)).level).join() === "ok,warn,stop,stop,blocked");
+  check("gate: the worst limit is named (weekly 92 beats 5-hour 75)", (() => { const g = gate(gl(75), gl(92)); return g.limit === "weekly" && g.level === "stop" && g.text === "weekly limit is at 92 percent" && g.reason === null; })());
+  check("gate: blocked says which limit, how full and why", (() => { const g = gate(gl(97.26), gl(20)); return g.level === "blocked" && /5-hour limit is at 97\.2 percent/.test(g.reason) && /Above 95 percent/.test(g.reason) && /work would be lost/.test(g.reason); })());
+  check("gate: an estimate or an old number warns but never blocks, and says so", (() => { const e = gate(gl(100, { source: "estimate" }), null), o = gate(gl(99, { source: "app-history", stale: true }), null); return e.level === "stop" && !e.sure && /own estimate/.test(e.text) && o.level === "stop" && /old number/.test(o.text); })());
+  check("gate: a sure blocked limit wins over a higher estimate", gate(gl(100, { source: "estimate" }), gl(96)).limit === "weekly");
+  check("gate: no numbers = unknown, nothing blocked", gate(null, { percent: null }).level === "unknown" && handoffGate(null).level === "unknown");
+  check("gate: the levels file decides (50 / 80 / 85)", [49, 50, 80, 86].map((p) => gate(gl(p), null, { warnAt: 50, stopAt: 80, neverAbove: 85 }).level).join() === "ok,warn,stop,blocked");
+  check("gate: the sample warns on the 5-hour limit", demoUsage().handoff.level === "warn" && demoUsage().handoff.limit === "fiveHour");
   check("levels: no file = 70 / 90 / 95 defaults", JSON.stringify(levelsFrom(null)) === JSON.stringify({ warnAt: 70, stopAt: 90, neverAbove: 95, source: "default" }));
   const lv1 = levelsFrom(JSON.stringify({ warnAt: 60, stopAt: 85 }));
   check("levels: a valid file is used", lv1.warnAt === 60 && lv1.stopAt === 85 && lv1.neverAbove === 95 && lv1.source === "config" && !lv1.problem);

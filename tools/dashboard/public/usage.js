@@ -8,6 +8,11 @@ const MIN = 60 * 1000;
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+// Other parts of the page (the chat view's hand-off button, step 21.3) get every fresh answer here, so there is only one request.
+const listeners = new Set();
+let latest = null;
+export function onUsage(fn) { listeners.add(fn); if (latest) fn(latest); return () => listeners.delete(fn); }
+
 // ---------------------------------------------------------------- pure parts ----------------------------------------------------------------
 /** The warn / stop levels from the answer; the defaults only when the answer has none (or broken ones). */
 export function levelsOf(snap) {
@@ -64,6 +69,20 @@ export function spanWords(ms) {
   if (d > 0) return `${d} ${d === 1 ? "day" : "days"}${h ? ` ${h} h` : ""}`;
   if (h > 0) return `${h} h${mm ? ` ${mm} min` : ""}`;
   return `${mm} min`;
+}
+
+/** The chat view's hand-off button (21.3) from the answer's `handoff` part: { near, blocked, label, question, extra, why }. No usable part = the plain button. */
+export function handoffView(snap, now = Date.now()) {
+  const g = snap && snap.handoff && typeof snap.handoff === "object" ? snap.handoff : {};
+  const level = ["warn", "stop", "blocked"].includes(g.level) ? g.level : "ok";
+  const reset = g.resetsAt ? resetWords(g.resetsAt, g.resetsAtGuess, now) : "";
+  const old = "Your old chat stays in All chats.";
+  if (level === "ok") return { level, near: false, blocked: false, label: "Hand off and pick up", question: "Hand off and pick up?", extra: `This tells the chat to write its hand-off, then starts a new chat that picks up. ${old}`, why: "" };
+  return {
+    level, near: true, blocked: level === "blocked", label: "Save and continue in a new chat", question: "Save and continue in a new chat?",
+    extra: `Your ${g.text}${reset ? ` (${reset})` : ""}. This chat saves where it is, then a new chat starts in the same project and carries on. The new chat uses the same limit. ${old}`,
+    why: level === "blocked" ? `${g.reason || "The limit is almost used up."}${reset && !/^has|^should/.test(reset) ? ` It ${reset}.` : ""}` : "",
+  };
 }
 
 /** "resets in 2 h 10 min" ("about" when worked out from the history); null reset = "reset time not known". */
@@ -157,8 +176,11 @@ export function buildView(snap, { project = null, now = Date.now(), failed = fal
   const five = limitView(limits.fiveHour, levels, "5 h", now);
   const week = limitView(limits.weekly, levels, "Week", now);
   const overall = worse(five.status, week.status);
+  // above the last level no hand-off starts any more (21.3), so the words must not ask for one
+  const late = s.handoff && s.handoff.level === "blocked" ? "Stop: wait for the reset" : "";
+  if (late) (s.handoff.limit === "weekly" ? week : five).words = late;
   return {
-    levels, five, week, overall, overallWords: statusWords(overall),
+    levels, five, week, overall, overallWords: late ? { mark: "stop", short: late, words: late } : statusWords(overall),
     demo: s.demo === true,
     failed,
     hasData: !!snap,
@@ -312,7 +334,8 @@ function mount(slot) {
       if (!r.ok) throw new Error(`status ${r.status}`);
       const j = await r.json();
       if (!j || typeof j !== "object") throw new Error("bad answer");
-      snap = j; failed = false;
+      snap = j; failed = false; latest = j;
+      for (const fn of listeners) { try { fn(j); } catch { /* the meter never breaks on a listener */ } }
     } catch { failed = true; }
     finally { inFlight = false; }
     try { draw(); } catch { /* never throw from the meter */ }

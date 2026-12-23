@@ -1,7 +1,7 @@
 // Self-test of the usage meter's pure formatting (step 21.2). Plain Node, no browser:  node tools/dashboard/public/usage-selftest.mjs
 import {
   levelsOf, statusOf, statusWords, pctText, barWidth, sourceWords, resetWords, ageWords, altLine, helperWords,
-  sortChats, chatRow, buildView, ariaLabel, worse, spanWords, MAX_CHATS,
+  sortChats, chatRow, buildView, ariaLabel, worse, spanWords, MAX_CHATS, handoffView, onUsage,
 } from "./usage.js";
 
 let pass = 0, fail = 0;
@@ -81,5 +81,13 @@ check("view: no answer at all -> unknown, no chats, marked failed", empty.overal
 const partial = buildView({ limits: { fiveHour: { percent: null } } });
 check("view: missing weekly and percent null -> both unknown, No number", partial.five.status === "unknown" && partial.week.status === "unknown" && partial.five.words === "No number");
 check("aria label says the numbers and the state in words", ariaLabel(v) === "Usage: 5 hours 93 percent, stop: save and hand off. Week 41 percent. Show details." && /old/.test(ariaLabel({ ...v, failed: true })));
+
+// the hand-off button (21.3)
+const hv = (level, o = {}) => handoffView({ handoff: { level, text: "5-hour limit is at 74 percent", resetsAt: in2h10, resetsAtGuess: false, reason: null, ...o } }, NOW);
+check("hand-off: fine, unknown or no answer -> the plain button", [handoffView(null), handoffView({}), hv("ok"), hv("unknown")].every((x) => x.label === "Hand off and pick up" && !x.near && !x.blocked && x.why === ""));
+check("hand-off: near a limit -> save and continue, says how full, when it resets, same limit", ["warn", "stop"].every((l) => { const x = hv(l); return x.near && !x.blocked && x.label === "Save and continue in a new chat" && /^Your 5-hour limit is at 74 percent \(resets in 2 h 10 min\)\./.test(x.extra) && /same limit/.test(x.extra) && x.why === ""; }));
+check("hand-off: too late -> blocked, with the reason and the reset time", (() => { const x = hv("blocked", { reason: "Too full." }); return x.blocked && x.why === "Too full. It resets in 2 h 10 min."; })());
+check("view: too late for a hand-off -> the meter says wait, not hand off", (() => { const x = buildView({ ...snap, handoff: { level: "blocked", limit: "fiveHour" } }, { now: NOW }); return x.overallWords.short === "Stop: wait for the reset" && x.five.words === "Stop: wait for the reset" && x.week.words === "Fine" && !/hand off/.test(ariaLabel(x)); })());
+check("onUsage: nothing is sent before the first answer", (() => { let n = 0; const off = onUsage(() => n++); off(); return n === 0; })());
 
 console.log(`\n${pass} passed, ${fail} failed`);

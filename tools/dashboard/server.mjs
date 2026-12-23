@@ -346,7 +346,8 @@ async function appAnswer(body) {
 
 // "Hand off and pick up" (19.3): the page sends ONLY the Hub chat id; the engine (lib/handoffround.mjs) sends /handoff, checks handoff.md really changed,
 // then starts a new /pickup chat. It uses the same chat engine object as every other chat button. Replaceable so the self-test only uses fakes.
-const handoffHooks = { engine: DEMO ? null : makeHandoffRound({ chats, log: (...a) => gameLog(...a) }), log: (...a) => gameLog(...a), redact: DEMO ? (s) => s : real.redact };
+// 21.3: `limit` = the usage meter's own answer (lib/usage.mjs handoffGate). Above 95 percent of a limit no round starts, also when the page is out of date.
+const handoffHooks = { limit: DEMO ? null : async () => (await usageHooks.engine.snapshot({ probe: true })).handoff, engine: DEMO ? null : makeHandoffRound({ chats, log: (...a) => gameLog(...a) }), log: (...a) => gameLog(...a), redact: DEMO ? (s) => s : real.redact };
 const HANDOFF_KEYS = new Set(["action", "id", "confirm"]);
 const HUB_CHAT_ID = /^h-[A-Za-z0-9_-]{1,60}$/, ROUND_ID = /^r-[A-Za-z0-9_-]{1,60}$/;
 async function handoffRound(body) {
@@ -354,6 +355,12 @@ async function handoffRound(body) {
   if (Object.keys(body).some((k) => !HANDOFF_KEYS.has(k)) || typeof body.id !== "string" || !HUB_CHAT_ID.test(body.id)) {
     handoffHooks.log("chat-handoff-round", logId, "refused: wrong request shape");
     return { ok: false, error: "The Hub can not hand off that chat. Look at the page again." };
+  }
+  let gate = null;
+  try { gate = handoffHooks.limit ? await handoffHooks.limit() : null; } catch { gate = null; }   // no number = the round's own checks decide
+  if (gate && gate.level === "blocked") {
+    handoffHooks.log("chat-handoff-round", logId, "refused: limit");
+    return { ok: false, error: String(gate.reason) };
   }
   const r = await handoffHooks.engine.start({ id: body.id });
   handoffHooks.log("chat-handoff-round", logId, r && r.ok ? "accepted " + r.roundId : "refused");
@@ -768,6 +775,7 @@ server.listen(PORT, HOST, async () => {
   const HO_ROUND = { roundId: "r-20261121-100000-ab12", chatId: "h-rest", project: "Hub", state: "done", step: 6, steps: [{ step: 6, at: "2026-11-21T10:00:00.000Z", text: "Done SECRET1", ok: true }], startedAt: "2026-11-21T10:00:00.000Z", finishedAt: "2026-11-21T10:01:00.000Z", error: "bad SECRET2", next: null, handoffChanged: true, result: { oldId: "h-rest", newId: "h-new", newName: "N", handoffChanged: true } };
   handoffHooks.log = (...a) => hoLogs.push(a.join(" "));
   handoffHooks.redact = (s) => String(s).replace(/SECRET\w*/g, "[hidden]");
+  let hoGate = null; handoffHooks.limit = async () => { if (hoGate === "throw") throw new Error("x"); return hoGate; };
   handoffHooks.engine = {
     start: async (o) => { hoStarts.push(o); return o.id === "h-busy" ? { ok: false, error: "Still working SECRET3" } : { ok: true, roundId: HO_ROUND.roundId }; },
     status: (id) => (id === HO_ROUND.roundId ? HO_ROUND : null),
@@ -786,6 +794,16 @@ server.listen(PORT, HOST, async () => {
   const hoBusy = JSON.parse((await ho({ id: "h-busy" })).text);
   ok("chat-handoff-round shows the engine's refusal in words (redacted)", hoBusy.ok === false && hoBusy.error === "Still working [hidden]" && hoBusy.roundId === undefined);
   ok("chat-handoff-round logs one line per request, never text", hoLogs.length === 13 && hoLogs.every((l) => l.startsWith("chat-handoff-round ") && !l.includes("/handoff") && !l.includes("SECRET")) && hoLogs.some((l) => l === "chat-handoff-round h-rest accepted " + HO_ROUND.roundId));
+  {
+    const n = hoStarts.length, l = hoLogs.length;
+    hoGate = { level: "blocked", reason: "The 5-hour limit is at 97 percent." };
+    const b = JSON.parse((await ho({ id: "h-rest" })).text);
+    ok("chat-handoff-round above 95 percent of a limit is refused with the reason, nothing started, one log line", b.ok === false && b.error === hoGate.reason && b.roundId === undefined && hoStarts.length === n && hoLogs.length === l + 1 && hoLogs[l] === "chat-handoff-round h-rest refused: limit");
+    const went = [];
+    for (const g of [{ level: "stop" }, { level: "warn" }, { level: "unknown" }, null, "throw"]) { hoGate = g; went.push(JSON.parse((await ho({ id: "h-rest" })).text).ok); }
+    ok("chat-handoff-round still starts at the warning and stop levels, and when there is no number", went.every((x) => x === true) && hoStarts.length === n + 5);
+    hoGate = null; hoStarts.length = n;
+  }
   const hg = async (q) => { const r = await fetch(base + "/api/chat-handoff" + q); return { status: r.status, body: await r.json() }; };
   const hr = await hg("?round=" + HO_ROUND.roundId);
   ok("GET /api/chat-handoff?round=<known> returns the round object, error texts redacted", hr.status === 200 && hr.body.roundId === HO_ROUND.roundId && hr.body.state === "done" && Array.isArray(hr.body.steps) && hr.body.result.newId === "h-new" && hr.body.error === "bad [hidden]" && hr.body.steps[0].text === "Done [hidden]");

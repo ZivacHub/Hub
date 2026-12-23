@@ -385,3 +385,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - What: 21.2 ticked: the Hub and the app show the same numbers (68 / 31 percent). Proposed Phases 22 (memory network), 23 (who is doing what), 24 (talk to the manager) added for later, with a measured cost of a live picture.
 - Lesson: the meter said "not available" only inside the running Hub. Cause: a Windows user setting ANTHROPIC_API_KEY, which programs started from the desktop inherit but this chat does not, so a test from the chat passed. When something works from a chat but not in the Hub, compare the Windows user settings first (names only, never values). A running Hub keeps old settings until it is restarted.
 - Next: 21.3 "Save and continue in a new chat" (check the limits first).
+
+## 2026-12-24 - 21.3 "Save and continue in a new chat" near a limit
+- What: handoffGate in lib/usage.mjs (one answer for page and server), handoffView / onUsage in public/usage.js, chatview.js button and question, server check in chat-handoff-round, meter words "Stop: wait for the reset" above 95. Contract: docs/plan/phases/21-usage-meter.md.
+- Lesson: the Hub's estimate can be 25 to 35 points too high, so it may warn but must never block.
+- Stopped at 5-hour 90 percent (weekly 34). Ivan must restart the Hub to load the server part.
