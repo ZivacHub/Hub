@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>Hub menu</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="panel" id="panel" role="menu" aria-label="Hub">
+  <header class="head">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M9 22V10m14 12V10M9 16h14" class="logo-h"/></svg></span>
+    <span class="name">Hub</span>
+    <button class="icon" id="restart" type="button" role="menuitem" aria-label="Restart Hub" title="Restart Hub">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.5 3v4.5H16"/></svg>
+    </button>
+    <button class="icon quit" id="quit" type="button" role="menuitem" aria-label="Quit Hub" title="Quit Hub">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v8.5"/><path d="M6.8 6.6a8 8 0 1 0 10.4 0"/></svg>
+    </button>
+  </header>
+  <div class="ask" id="ask" role="group" aria-labelledby="ask-title" hidden>
+    <b id="ask-title"></b>
+    <p id="ask-text"></p>
+    <div class="ask-btns"><button class="btn primary" id="yes" type="button"></button><button class="btn" id="cancel" type="button">Cancel</button></div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<script src="panel.js"></script>
+</body>
+</html>

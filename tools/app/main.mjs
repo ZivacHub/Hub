@@ -14,8 +14,9 @@ import { EventEmitter } from "node:events";
 import { hubUrl, isAllowedChatLink, isHubOrigin, isOtherLocalPortLink, parsePort, parseServerArgs } from "./lib/rules.mjs";
 import { findOrStartServer, stopServer } from "./lib/server.mjs";
 import { createTray, destroyTray, getTray, setTrayMenuExtras, windowImage } from "./lib/tray.mjs";
-import { appendAppLog, countRunning, countWaiting, quitSequence, stopHubProjects, STOP_LIMIT_MS } from "./lib/projects.mjs";
-import { makeStartupMenu, oldStartupEntryPath, parseAppFlags, startPlan } from "./lib/startup.mjs";
+import { appendAppLog, countRunning, countWaiting, hubStartedIds, quitSequence, startProjects, stopHubProjects, STOP_LIMIT_MS } from "./lib/projects.mjs";
+import { stopQuestion } from "./lib/traymenu.mjs";
+import { makeStartupMenu, oldStartupEntryPath, parseAppFlags, parseRestore, relaunchArgs, startPlan } from "./lib/startup.mjs";
 export { setTrayMenuExtras }; // 16.3: insert menu items (Start with Windows, projects) into the background icon's menu
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,7 @@ if (SELFTEST) {
   const guard = () => { throw new Error("app.setLoginItemSettings is blocked in self-test mode"); };
   guard.selftestGuard = true;
   app.setLoginItemSettings = guard;
+  app.relaunch = () => { throw new Error("app.relaunch is blocked in self-test mode"); };
 }
 const loginItems = SELFTEST ? fakeLoginItems : {
   get: (options) => app.getLoginItemSettings(options),
@@ -57,7 +59,7 @@ const BG = { light: "#f4f6fa", dark: "#111419" };
 // What this app owns right now. 16.3 (projects as part of the app) reads and extends this.
 // quitting = the app is really quitting (the window may close for real); until then the X button only hides the window (D51).
 // 16.3: startupMenu = the icon menu controller; quitAsked/quitPromise/quitResult/quitDone = the real-quit sequence; onQuitDone = self-test hook.
-export const state = { port: PORT, server: null, window: null, quitting: false, stopped: false, openExternal: (url) => shell.openExternal(url), startupMenu: null, quitAsked: false, quitPromise: null, quitResult: null, quitDone: false, onQuitDone: null };
+export const state = { port: PORT, server: null, window: null, quitting: false, stopped: false, openExternal: (url) => shell.openExternal(url), startupMenu: null, quitAsked: false, quitPromise: null, quitResult: null, quitDone: false, onQuitDone: null, restart: false, relaunch: (args) => app.relaunch({ args }) };
 export const events = new EventEmitter(); // "second-instance" (self-test listens)
 
 app.setName("Hub");
@@ -179,8 +181,14 @@ export function showHub() {
 /** Quit for real (the icon's "Quit Hub"). */
 export function quitHub() { state.quitting = true; app.quit(); }
 
+/** "Restart Hub": the same real quit (projects, then the own dashboard), then the app starts again and starts those projects again. */
+export function restartHub() { state.restart = true; quitHub(); }
+
+/** The question before Restart or Quit, only when projects the Hub started would stop. */
+export async function askBefore(key) { return key === "restart" || key === "quit" ? stopQuestion(key, (await hubStartedIds({ port: state.port })).length) : null; }
+
 /** The background icon (once). */
-export function installTray() { return createTray({ onOpen: () => showHub(), onQuit: () => quitHub() }); }
+export function installTray() { return createTray({ onOpen: () => showHub(), onQuit: () => quitHub(), onRestart: () => restartHub(), ask: askBefore }); }
 
 /** Quit hook: before the app quits, run the real-quit order (projects, then an own dashboard), then quit for real. Never hangs. */
 function installQuitHooks() {
@@ -192,9 +200,11 @@ function installQuitHooks() {
     e.preventDefault();
     if (state.quitAsked) return; // already on its way
     state.quitAsked = true;
-    const backstop = setTimeout(() => app.exit(0), STOP_LIMIT_MS + 15000); // whatever happens, the app exits
+    let again = state.restart; // Restart Hub: ask Electron once to start the app again as soon as this one is gone
+    const relaunch = (r) => { if (!again) return; again = false; const ids = r?.projects?.stopped || []; appendAppLog(APP_LOG, `restart${ids.length ? `, then start again: ${ids.join(", ")}` : ""}`); state.relaunch(relaunchArgs(process.argv, ids)); };
+    const backstop = setTimeout(() => { try { relaunch(state.quitResult); } finally { app.exit(0); } }, STOP_LIMIT_MS + 15000); // whatever happens, the app exits
     runQuitSequence()
-      .then(async (r) => { if (state.onQuitDone) await state.onQuitDone(r); })
+      .then(async (r) => { relaunch(r); if (state.onQuitDone) await state.onQuitDone(r); })
       .catch(() => {})
       .finally(() => { clearTimeout(backstop); state.quitDone = true; app.quit(); });
   });
@@ -219,6 +229,8 @@ export async function startHub({ plan = PLAN } = {}) {
   installTray();
   installStartupMenu();
   const how = result.ownsServer ? `own dashboard${plan.serverArgs.includes("--boot") ? " with --boot" : ""}` : "attached to a running dashboard";
+  const restore = parseRestore(process.argv);
+  if (restore.length) startProjects({ port: PORT, ids: restore, log: (t) => appendAppLog(APP_LOG, t) }).then(() => state.startupMenu?.refresh());
   appendAppLog(APP_LOG, `start ${plan.hidden ? "hidden (--hidden)" : "normal"}, ${how}`);
   return result;
 }
@@ -230,7 +242,7 @@ if (!app.requestSingleInstanceLock()) {
   installQuitHooks();
   const { runSelfTest } = await import("./selftest-inapp.mjs");
   app.whenReady().then(() => runSelfTest({ state, events, showHub, installTray, lockDownSession, createWindow, stopOwnedServer, port: PORT, serverArgs: SERVER_ARGS, hubDir: HUB_DIR, serverLog: SERVER_LOG,
-    startHub, quitHub, plan: PLAN, fakeLoginItems, appDir: APP_DIR, appLog: APP_LOG, oldEntryPath: OLD_ENTRY }));
+    startHub, quitHub, restartHub, plan: PLAN, fakeLoginItems, appDir: APP_DIR, appLog: APP_LOG, oldEntryPath: OLD_ENTRY }));
 } else {
   installQuitHooks();
   app.whenReady().then(startHub).catch(() => { dialog.showErrorBox("Hub", "Something went wrong while starting the Hub."); app.quit(); });

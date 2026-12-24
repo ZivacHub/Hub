@@ -38,6 +38,30 @@ export async function countRunning({ port, fetchFn = globalThis.fetch, timeoutMs
   try { return (await readRuntime({ port, fetchFn, timeoutMs })).filter((i) => i && i.status === "running").length; } catch { return null; }
 }
 
+/** The projects the dashboard itself started and that run now (they stop on a quit or restart); [] when it does not answer. Read-only. */
+export async function hubStartedIds({ port, fetchFn = globalThis.fetch, timeoutMs = 1500 }) {
+  try { return (await readRuntime({ port, fetchFn, timeoutMs })).filter((i) => i && i.startedByHub === true && typeof i.id === "string" && ID.test(i.id)).map((i) => i.id); } catch { return []; }
+}
+
+/** After a restart: start the projects again that the restart stopped, over the same guarded route the page uses. Never throws; one log line each. */
+export async function startProjects({ port, ids, fetchFn = globalThis.fetch, timeoutMs = 20000, log = () => {} }) {
+  const origin = hubOrigin(port), out = { started: [], failed: [] };
+  const wanted = [...new Set(Array.isArray(ids) ? ids : [])].filter((i) => typeof i === "string" && ID.test(i));
+  if (!wanted.length) return out;
+  let token = null;
+  try { token = (await getJson(fetchFn, `${origin}/api/session`, 5000))?.token; } catch { /* below */ }
+  for (const id of wanted) {
+    try {
+      if (typeof token !== "string" || !token) throw new Error("no session token");
+      const res = await fetchFn(`${origin}/api/action`, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", Origin: origin, "X-Hub-Token": token }, body: JSON.stringify({ action: "start", id, confirm: true }), signal: AbortSignal.timeout(timeoutMs) });
+      const j = await res.json().catch(() => null);
+      if (res.status !== 200 || !j || j.ok !== true) throw new Error(String(j?.error || `answer ${res.status}`).slice(0, 120));
+      out.started.push(id); log(`start again ${id} ok`);
+    } catch (e) { const error = e?.name === "TimeoutError" ? "time limit" : String(e?.message || e).slice(0, 120); out.failed.push({ id, error }); log(`start again ${id} failed: ${error}`); }
+  }
+  return out;
+}
+
 /**
  * What waits on Ivan right now: { decisions, chats } or null when the dashboard does not answer. Read-only.
  * decisions = the "decisions waiting" of every project card (GET /api/projects), chats = chats that need him (GET /api/needs-you).

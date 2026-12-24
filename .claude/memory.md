@@ -390,3 +390,7 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - What: handoffGate in lib/usage.mjs (one answer for page and server), handoffView / onUsage in public/usage.js, chatview.js button and question, server check in chat-handoff-round, meter words "Stop: wait for the reset" above 95. Contract: docs/plan/phases/21-usage-meter.md.
 - Lesson: the Hub's estimate can be 25 to 35 points too high, so it may warn but must never block.
 - Stopped at 5-hour 90 percent (weekly 34). Ivan must restart the Hub to load the server part.
+
+## 2026-12-24 - 16.6 icon menu with Restart and Quit icons
+- What: tools/app/panel/ (page, style, script, preload), lib/traypanel.mjs, panelRows / panelBounds / stopQuestion in lib/traymenu.mjs, restartHub in main.mjs, --restore=<ids> (startup.mjs, projects.mjs startProjects). Hub chats are separate programs and survive a restart.
+- Lessons: a Windows tray menu can only hold text lines, so icons need an own window; never setContextMenu next to it. In a test hold the window open (a click elsewhere closes it and a picture then never comes). An Electron main file with a top-level await blocks the app's start.

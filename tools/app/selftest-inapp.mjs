@@ -3,20 +3,20 @@
 // It never opens a real chat: every claude:// hand-off goes to a fake opener that only records the link.
 // 16.3: the runner starts it with --hidden; the start-with-Windows switch uses a FAKE login item (the real setter is guarded);
 // it ends with a REAL quit (quitHub -> before-quit -> stop the projects the sample dashboard lists as started by the Hub -> stop the dashboard).
-import { app, BrowserWindow, screen } from "electron";
+import { app, BrowserWindow, nativeTheme, screen } from "electron";
 import { createServer } from "node:http";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { hubUrl, isHubOrigin as isHubUrl } from "./lib/rules.mjs";
-import { getTray, getTrayTemplate, setTrayMenuExtras, trayImage, windowImage } from "./lib/tray.mjs";
+import { getTray, getTrayPanel, getTrayTemplate, setTrayMenuExtras, trayImage, windowImage } from "./lib/tray.mjs";
 import { findOrStartServer, pageAnswers } from "./lib/server.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SELFTEST_PORT = 4792;
 
 export async function runSelfTest({ state, events, showHub, installTray, lockDownSession, createWindow, stopOwnedServer, port, serverArgs, hubDir, serverLog,
-  startHub, quitHub, plan, fakeLoginItems, appDir, appLog, oldEntryPath }) {
+  startHub, quitHub, restartHub, plan, fakeLoginItems, appDir, appLog, oldEntryPath }) {
   let pass = 0, fail = 0;
   const ok = (name, cond) => { if (cond) pass++; else fail++; console.log(`${cond ? "OK" : "FAIL"} ${name}`); };
   const finish = async (code) => {
@@ -73,7 +73,7 @@ export async function runSelfTest({ state, events, showHub, installTray, lockDow
     await state.startupMenu.refresh();
     const menuLabels = () => (getTrayTemplate() || []).filter((i) => i.type !== "separator").map((i) => i.label);
     const swItem = () => (getTrayTemplate() || []).find((i) => i.label === "Start with Windows");
-    ok("tray menu (16.3): Open Hub, Start with Windows (checkbox, unticked), Projects running: 3 (sample data), Waiting on you: <sample numbers>, Quit Hub; no old-entry line", menuLabels().length === 5 && JSON.stringify([menuLabels()[0], menuLabels()[1], menuLabels()[2], menuLabels()[4]]) === JSON.stringify(["Open Hub", "Start with Windows", "Projects running: 3", "Quit Hub"]) && /^Waiting on you: (nothing|\d+ (decision|chat))/.test(menuLabels()[3]) && swItem()?.type === "checkbox" && swItem().checked === false && !existsSync(oldEntryPath));
+    ok("tray menu (16.3): Open Hub, Start with Windows (checkbox, unticked), Projects running: 3 (sample data), Waiting on you: <sample numbers>, Restart Hub, Quit Hub; no old-entry line", menuLabels().length === 6 && JSON.stringify([menuLabels()[0], menuLabels()[1], menuLabels()[2], menuLabels()[4], menuLabels()[5]]) === JSON.stringify(["Open Hub", "Start with Windows", "Projects running: 3", "Restart Hub", "Quit Hub"]) && /^Waiting on you: (nothing|\d+ (decision|chat))/.test(menuLabels()[3]) && swItem()?.type === "checkbox" && swItem().checked === false && !existsSync(oldEntryPath));
     const wantArgs = [/\s/.test(appDir) ? `"${appDir}"` : appDir, "--hidden"];
     swItem().click();
     const s1 = fakeLoginItems.sets[0] || {};
@@ -174,13 +174,50 @@ export async function runSelfTest({ state, events, showHub, installTray, lockDow
     console.log(`(tray bounds as Windows reports them: ${JSON.stringify(tray.getBounds())}; the icon sits in the hidden-icons area, a test cannot see it)`);
     const tpl = getTrayTemplate() || [];
     const labels = tpl.filter((i) => i.type !== "separator").map((i) => i.label);
-    ok("the tray menu is 'Open Hub', separator, the 16.3 lines (incl. Waiting on you), separator, 'Quit Hub'", labels.length === 5 && labels[0] === "Open Hub" && labels[4] === "Quit Hub" && labels[2] === "Projects running: 3" && /^Waiting on you: /.test(labels[3]) && tpl.length === 7 && tpl[1].type === "separator" && tpl[5].type === "separator");
+    ok("the tray menu is 'Open Hub', separator, the 16.3 lines (incl. Waiting on you), separator, 'Restart Hub', 'Quit Hub'", labels.length === 6 && labels[0] === "Open Hub" && labels[4] === "Restart Hub" && labels[5] === "Quit Hub" && labels[2] === "Projects running: 3" && /^Waiting on you: /.test(labels[3]) && tpl.length === 8 && tpl[1].type === "separator" && tpl[5].type === "separator");
     setTrayMenuExtras([{ label: "Extra item", type: "checkbox", checked: false }]);
-    ok("setTrayMenuExtras puts items between Open Hub and Quit Hub", JSON.stringify((getTrayTemplate() || []).filter((i) => i.type !== "separator").map((i) => i.label)) === JSON.stringify(["Open Hub", "Extra item", "Quit Hub"]));
+    ok("setTrayMenuExtras puts items between Open Hub and Quit Hub", JSON.stringify((getTrayTemplate() || []).filter((i) => i.type !== "separator").map((i) => i.label)) === JSON.stringify(["Open Hub", "Extra item", "Restart Hub", "Quit Hub"]));
     setTrayMenuExtras([]);
-    ok("setTrayMenuExtras([]) gives the plain menu back", (getTrayTemplate() || []).length === 3);
+    ok("setTrayMenuExtras([]) gives the plain menu back", (getTrayTemplate() || []).length === 4);
     state.startupMenu.redraw();
-    ok("the 16.3 lines come back (redraw), still nothing written to the start-up entry beyond the two test clicks", (getTrayTemplate() || []).length === 7 && fakeLoginItems.sets.length === 2);
+    ok("the 16.3 lines come back (redraw), still nothing written to the start-up entry beyond the two test clicks", (getTrayTemplate() || []).length === 8 && fakeLoginItems.sets.length === 2);
+    // ---- 7b. the Hub's own icon menu window (2026-12-24): opened by a right click, real clicks inside it, pictures in the temp folder
+    {
+      const panel = getTrayPanel(), area = screen.getPrimaryDisplay().workArea, at = { x: area.x + area.width - 60, y: area.y + area.height - 4 };
+      const real = screen.getCursorScreenPoint; screen.getCursorScreenPoint = () => at;
+      const openIt = async () => { const t = Date.now(); tray.emit("right-click"); const w = panel.window(); for (let i = 0; i < 60 && w && !w.isDestroyed() && !w.isVisible(); i++) await sleep(25); return { w, ms: Date.now() - t }; };
+      const pjs = (w, c) => w.webContents.executeJavaScript(c, true);
+      const shot = async (w, n) => { await sleep(150); const img = await Promise.race([w.webContents.capturePage(), sleep(3000)]); if (img && !img.isEmpty()) writeFileSync(`${dirname(appLog)}/${n}.png`, img.toPNG()); else console.log(`(no picture ${n}: Windows gave none in time)`); };
+      panel.hold(true);
+      nativeTheme.themeSource = "dark";
+      const { w, ms } = await openIt();
+      ok(`icon menu: a right click opens the Hub's own small window (${ms} ms), not in the taskbar's way: whole on the screen`, !!w && w.isVisible() && (() => { const b = w.getBounds(); return b.x + 12 >= area.x && b.y + 12 >= area.y && b.x + b.width - 12 <= area.x + area.width && b.y + b.height - 12 <= area.y + area.height; })());
+      const top = await pjs(w, "[...document.querySelectorAll('.head button')].map((b) => b.getAttribute('aria-label')).join()");
+      const body = await pjs(w, "[...document.querySelectorAll('#list .row')].map((r) => r.innerText.replace(/\\s+/g, ' ').trim()).join('|')");
+      ok(`icon menu: Restart and Quit are the icons on top, the rest is the list (${body})`, top === "Restart Hub,Quit Hub" && /^Open Hub\|Start with Windows\|Projects running 3\|Waiting on you .+$/.test(body));
+      ok("icon menu: the page has no access to Node, only the five menu calls", await pjs(w, "typeof require === 'undefined' && typeof process === 'undefined' && Object.keys(window.hubMenu).sort().join() === 'click,close,onRows,rows,size'"));
+      await shot(w, "panel-dark");
+      const sets = fakeLoginItems.sets.length, ticked = () => pjs(w, "document.querySelector('[role=menuitemcheckbox]').getAttribute('aria-checked')");
+      await pjs(w, "document.querySelector('[role=menuitemcheckbox]').click()"); await sleep(200); const t1 = await ticked();
+      await pjs(w, "document.querySelector('[role=menuitemcheckbox]').click()"); await sleep(200);
+      ok("icon menu: the Start with Windows tick changes in place and the menu stays open (fake setter)", t1 === "true" && (await ticked()) === "false" && fakeLoginItems.sets.length === sets + 2 && w.isVisible());
+      fakeLoginItems.sets.length = sets;
+      await pjs(w, "document.getElementById('restart').click()"); await sleep(400);
+      const q = await pjs(w, "document.getElementById('ask').innerText");
+      ok("icon menu: Restart asks first when projects would stop, and nothing happens yet", /Restart the Hub\?/.test(q) && /2 projects the Hub started will stop and start again/.test(q) && state.quitting === false && state.restart === false);
+      await shot(w, "panel-ask");
+      await pjs(w, "document.getElementById('cancel').click()"); await sleep(150);
+      ok("icon menu: Cancel goes back to the menu, still nothing happened", (await pjs(w, "document.getElementById('ask').hidden")) === true && state.quitting === false && state.restart === false);
+      await pjs(w, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))").catch(() => {}); await sleep(200);
+      ok("icon menu: Escape closes it and the window is gone (no cost while closed)", panel.window() === null && w.isDestroyed());
+      nativeTheme.themeSource = "light"; await sleep(300);
+      const two = await openIt(); await shot(two.w, "panel-light"); win.hide();
+      await pjs(two.w, "document.querySelector('#list button').click()").catch(() => {}); await sleep(400);
+      ok("icon menu: Open Hub shows the window and closes the menu", win.isVisible() && panel.window() === null);
+      nativeTheme.themeSource = "system"; screen.getCursorScreenPoint = real;
+      const last = await openIt(); panel.hold(false); last.w.emit("blur"); await sleep(50);
+      ok("icon menu: a click elsewhere closes it", panel.window() === null && last.w.isDestroyed()); panel.close();
+    }
     ok("the window is visible before the close test and the app is not quitting", win.isVisible() && state.quitting === false);
 
     win.close(); await sleep(400); // what the X button and Alt+F4 do
@@ -220,7 +257,7 @@ export async function runSelfTest({ state, events, showHub, installTray, lockDow
     // token checks with "Sample data mode: the buttons are switched off." (so that answer also proves the guarded call got through).
     clearTimeout(watchdog);
     const quitWatch = setTimeout(() => { ok("the real quit finished within 40 seconds", false); console.log(`SELFTEST DONE pass=${pass} fail=${fail}`); app.exit(1); }, 40000);
-    const t0 = Date.now();
+    const t0 = Date.now(), again = []; state.relaunch = (args) => { again.push(args); }; // never really starts a second app
     state.onQuitDone = async (r) => {
       clearTimeout(quitWatch);
       const ms = Date.now() - t0;
@@ -234,11 +271,12 @@ export async function runSelfTest({ state, events, showHub, installTray, lockDow
       for (let i = 0; i < 20 && !gone; i++) { gone = !(await pageAnswers(port, { timeoutMs: 500 })); if (!gone) await sleep(250); }
       ok("the dashboard the app started is stopped when the app quits (port no longer answers)", r.serverStopped === true && gone);
       ok(`real quit: projects first, then the dashboard, all within the limit (${ms} ms), the tray icon is gone`, ms < 30000 && !getTray() && state.quitting === true);
+      ok("Restart Hub: after the same real quit the app is started again exactly once, visible (no --hidden)", again.length === 1 && Array.isArray(again[0]) && !again[0].includes("--hidden") && again[0].length > 0);
       ok("real quit: the real start-up setter was never reached (only the 2 fake test clicks)", fakeLoginItems.sets.length === 2 && app.setLoginItemSettings?.selftestGuard === true);
       console.log(`SELFTEST DONE pass=${pass} fail=${fail}`);
       app.exit(fail ? 1 : 0);
     };
-    quitHub(); // the tray's "Quit Hub": app.quit() -> before-quit runs the sequence, then calls onQuitDone
+    restartHub(); // "Restart Hub" = the tray's "Quit Hub" plus one new start: app.quit() -> before-quit runs the sequence, then calls onQuitDone
     return;
   } catch (e) {
     ok(`self-test ran without an unexpected error (${e?.message || e})`, false);

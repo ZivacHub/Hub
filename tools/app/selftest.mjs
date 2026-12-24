@@ -16,7 +16,9 @@ import { EventEmitter } from "node:events";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAllowedChatLink, isHubOrigin, isOtherLocalPortLink, parsePort, parseServerArgs } from "./lib/rules.mjs";
-import { buildTrayTemplate } from "./lib/traymenu.mjs";
+import { buildTrayTemplate, panelBounds, panelRows, stopQuestion } from "./lib/traymenu.mjs";
+import { parseRestore, relaunchArgs } from "./lib/startup.mjs";
+import { hubStartedIds, startProjects } from "./lib/projects.mjs";
 import { findOrStartServer, pageAnswers } from "./lib/server.mjs";
 import { countRunning, countWaiting, quitSequence, stopHubProjects } from "./lib/projects.mjs";
 import { loginItemOptions, makeStartupMenu, oldStartupEntryPath, parseAppFlags, startPlan, waitingLabel } from "./lib/startup.mjs";
@@ -24,7 +26,7 @@ import { loginItemOptions, makeStartupMenu, oldStartupEntryPath, parseAppFlags, 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ELECTRON = join(HERE, "node_modules", "electron", "dist", "electron.exe");
 const PORT = 4792;
-const EXPECTED_APP_CHECKS = 73; // (16.3; was 59) OK lines the app prints when every check runs (screenshot line only with HUB_APP_SHOT)
+const EXPECTED_APP_CHECKS = 83; // (icon menu window; 16.3: 73; was 59) OK lines the app prints when every check runs (screenshot line only with HUB_APP_SHOT)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0, fail = 0;
@@ -147,6 +149,32 @@ ok("rules: the Hub's own port, wrong scheme, low or missing port, credentials, o
   ok("--hidden, a dashboard already runs (attach): nothing is started, so --boot goes nowhere", att.ok && att.ownsServer === false && spawned.length === 0);
   const norm = await findOrStartServer({ port: 1, hubDir: join(HERE, "..", ".."), serverArgs: pn.serverArgs, spawnFn: spySpawn, fetchFn: upAfterSpawn, pollMs: 10, waitMs: 2000 });
   ok("normal start, own dashboard: no --boot on the server command", norm.ok && spawned.length === 1 && !spawned[0].includes("--boot") && calls > 0);
+}
+
+// ---------- 1c2. (2026-12-24) the Hub's own icon menu window and "Restart Hub"
+{
+  const did = [];
+  const tpl = buildTrayTemplate({ onOpen: () => did.push("open"), onQuit: () => did.push("quit"), onRestart: () => did.push("restart"), extras: [
+    { id: "start-with-windows", label: "Start with Windows", type: "checkbox", checked: true, click() {} }, { id: "projects-running", label: "Projects running: 1", enabled: false },
+    { id: "waiting-on-you", label: "Waiting on you: 33 decisions, 2 chats", enabled: false }, { id: "old-startup-entry", label: "Old start-up entry found: run Remove Hub Autostart.bat", enabled: false }] });
+  tpl.find((i) => i.id === "restart").click(); tpl.find((i) => i.id === "quit").click();
+  ok("menu window: Restart Hub sits before Quit Hub in the plain menu and calls its own handler", tpl.slice(-2).map((i) => i.label).join() === "Restart Hub,Quit Hub" && did.join() === "restart,quit");
+  const rows = panelRows(tpl);
+  ok("menu window: rows leave out Restart and Quit (the icons), facts are split into name and number, no line at the end", JSON.stringify(rows) === JSON.stringify([
+    { kind: "item", key: "open", label: "Open Hub" }, { kind: "separator" }, { kind: "check", key: "start-with-windows", label: "Start with Windows", checked: true },
+    { kind: "fact", label: "Projects running", value: "1" }, { kind: "fact", label: "Waiting on you", value: "33 decisions, 2 chats" }, { kind: "fact", label: "Old start-up entry found: run Remove Hub Autostart.bat" }]));
+  const area = { x: 0, y: 0, width: 1920, height: 1032 }, b = (x, y, a = area) => panelBounds({ anchor: { x, y }, area: a, width: 304, height: 224, margin: 12 });
+  const whole = (r, a) => r.x + 12 >= a.x && r.y + 12 >= a.y && r.x + 292 <= a.x + a.width && r.y + 212 <= a.y + a.height;
+  ok("menu window: bottom right = up and left of the mouse; below the taskbar line, in a corner or on a second screen it stays whole on the screen", JSON.stringify(b(1700, 1000)) === JSON.stringify({ x: 1408, y: 788, width: 304, height: 224 }) && [[1919, 1079], [0, 0], [5, 1000], [1900, 3]].every(([x, y]) => whole(b(x, y), area)) && whole(b(-10, 1070, { x: -1280, y: 40, width: 1280, height: 984 }), { x: -1280, y: 40, width: 1280, height: 984 }));
+  ok("question: only when projects would stop; restart says they start again, quit does not", stopQuestion("restart", 0) === null && stopQuestion("quit", 0) === null && stopQuestion("open", 3) === null && /^1 project .*stop and start again/.test(stopQuestion("restart", 1).text) && /^2 projects .*will stop\./.test(stopQuestion("quit", 2).text));
+  const argv = ["electron.exe", "C:\\Hub\\tools\\app", "--hidden", "--restore=old"];
+  ok("restart: the new start is visible and carries only the projects that were stopped now", JSON.stringify(relaunchArgs(argv, ["clipforge", "manager"])) === JSON.stringify(["C:\\Hub\\tools\\app", "--restore=clipforge,manager"]) && JSON.stringify(relaunchArgs(argv)) === JSON.stringify(["C:\\Hub\\tools\\app"]));
+  ok("restart: only plain project ids are read back, nothing without the flag", JSON.stringify(parseRestore(["e", "a", "--restore=clipforge,../x,a b,manager,"])) === '["clipforge","manager"]' && parseRestore(["e", "a"]).length === 0 && parseRestore(["--restore=x"]).length === 0);
+  const seen = [], answer = (status, j) => ({ status, json: async () => j });
+  const ff = async (url, o) => { if (url.endsWith("/api/session")) return answer(200, { token: "T" }); if (url.endsWith("/api/runtime")) return answer(200, { items: [{ id: "a", startedByHub: true }, { id: "b", startedByHub: false }, { id: "../c", startedByHub: true }] }); seen.push({ h: o.headers, b: JSON.parse(o.body) }); return answer(200, JSON.parse(o.body).id === "bad" ? { ok: false, error: "port in use" } : { ok: true }); };
+  const lines = [], r = await startProjects({ port: 4780, ids: ["a", "a", "bad", "../c"], fetchFn: ff, log: (t) => lines.push(t) });
+  ok("start again: each id once over the guarded route (token, Origin, confirm), a refusal is logged and does not stop the rest", r.started.join() === "a" && r.failed.length === 1 && r.failed[0].error === "port in use" && seen.length === 2 && seen.every((x) => x.h["X-Hub-Token"] === "T" && x.h.Origin === "http://127.0.0.1:4780" && x.b.action === "start" && x.b.confirm === true) && lines.length === 2);
+  ok("started by the Hub: only those ids; none when the dashboard does not answer", (await hubStartedIds({ port: 4780, fetchFn: ff })).join() === "a" && (await hubStartedIds({ port: 4780, fetchFn: async () => { throw new Error("x"); } })).length === 0);
 }
 
 // ---------- 1d. (16.3) the icon menu: Start with Windows (FAKE login item, never the real registry), Projects running, old entry

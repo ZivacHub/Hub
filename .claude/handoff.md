@@ -20,7 +20,7 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 4. Then: Phase 17 leftovers, 16.4 / 14.7 tries (unpark record 20261116-193726-14-7), gates for Phases 18 and 20, README app section and screenshots, Phase 13, Phase 10 (security pass over ALL routes incl. upload, chat-image, chat-fork, chat-pin, chat-handoff-round, chat-answer-app, settings-set, /api/usage, /api/cost), Phase 4.
 
 ## Waiting on the owner
-- Restart the Hub (quit from the blue icon, start `Start Hub App.bat`) so the server part of 21.3 loads; then his word on the clean page and the Settings page. Optional: delete the old Anthropic key in his online account.
+- Quit and start the Hub once more by hand so the new icon menu (16.6) loads; after that Restart is in the menu; then his word on the clean page and the Settings page. Optional: delete the old Anthropic key in his online account.
 - Choices: 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
 - Small: delete old test chats (579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 

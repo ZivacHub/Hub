@@ -16,6 +16,18 @@ export function parseAppFlags(argv = []) {
   return { hidden: Array.isArray(argv) && argv.slice(1).some((a) => a === HIDDEN_FLAG) };
 }
 
+const RESTORE = "--restore=";
+/** The command line for the new start after "Restart Hub": visible (no --hidden), plus the projects to start again. ids are checked again on arrival. */
+export function relaunchArgs(argv = [], ids = []) {
+  const keep = argv.slice(1).filter((a) => a !== HIDDEN_FLAG && !String(a).startsWith(RESTORE));
+  return ids.length ? [...keep, RESTORE + ids.join(",")] : keep;
+}
+/** "--restore=a,b" on the command line -> ["a", "b"] (plain project ids only, at most 20). */
+export function parseRestore(argv = []) {
+  const a = argv.slice(1).find((x) => typeof x === "string" && x.startsWith(RESTORE));
+  return a ? a.slice(RESTORE.length).split(",").filter((i) => /^[A-Za-z0-9_-]{1,64}$/.test(i)).slice(0, 20) : [];
+}
+
 /**
  * What start-up does. hidden: no visible window (it is created hidden, so Windows' session-end still reaches it) and the
  * dashboard is started WITH --boot (the projects ticked "Start with PC" start after its 20 s delay). --boot is added only
