@@ -1,5 +1,5 @@
 # Handoff: Hub   (updated 2026-12-24)
-Git: main @ a506c24 "21.5: the Hub's Settings page and the workflow share one settings file" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only this handoff (committed right after)
+Git: main @ 21c80e1 "21.8: first real save-and-continue round done" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only this handoff (committed right after)
 
 ## Where we are in the plan
 Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Worked ahead at Ivan's word (D57, D58, D61): Phase 21 "Limits and cost" [~] is the active phase (gate passed 2026-11-24, his go "Go, whole phase", then "Small steps now"): 21.1 to 21.8 done; left: his word to close the phase. Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (new 2026-12-23, wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
