@@ -72,3 +72,8 @@ Rules that follow, [proposed]:
 
 ## Risks
 - This repo is public: notes, chat names and log lines never go into it; screenshots only from the sample data (`--demo`, marked "Sample data"). The real page never shows sample dots.
+
+## Data the workshop has ready (its message, 2026-12-24; shapes not checked here yet)
+- Phase 23: the live card of every open chat, `~/.claude/live/*.json` (`node ~/.claude/hooks/live.mjs who --json`).
+- Phase 22: `node ~/.claude/hooks/notes.mjs graph --json` gives the dots and links of one project's memory.
+- Still proposed: build only when Ivan says so, each phase after its own gate.
