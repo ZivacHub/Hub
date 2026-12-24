@@ -402,7 +402,7 @@ Layout: the two sections below. When a decision is answered, move its block from
 **Proposal:** the Hub's page uses the workflow's file. The workshop chat adds the missing choices and his defaults for all projects; then the Hub part is built here. Where nothing is set, Claude asks before making background pictures. This replaces two parts of D61: the file name and "on by default".
 **Detail:** docs/plan/phases/21-settings-proposal.md. **Affects:** Phase 21 (21.4, 21.5), workshop skills plan, references, delegate, handoff.
 
-## D64 — Show some things as a small demo to try, not only as a picture   [proposed 2026-12-24, waiting for Ivan's yes]
+## D64 — Show some things as a small demo to try, not only as a picture   [decided 2026-12-24]
 **The owner said (2026-12-24):** "Also pictures, it can be like a demo view asw, depending on what are we doing, so pictures are fine but some things should be more then just a visual, so like a demo view."
-**My reading (not his decision yet):** when Claude shows an idea, it picks what fits: a still picture for looks (a character, a mood, a place), a small demo he can click or move for things that behave (a screen, a menu, an animation, a game move). Demos follow the same setting as background pictures (ask first / always / off).
+**Result (Claude's reading, confirmed by Ivan 2026-12-24: "Yes, that's it"):** when Claude shows an idea, it picks what fits: a still picture for looks (a character, a mood, a place), a small demo he can click or move for things that behave (a screen, a menu, an animation, a game move). Demos follow the same setting as background pictures (ask first / always / off).
 **Affects:** the workshop's `references` skill, `new-project`, `plan`; in the Hub only the words of the setting.

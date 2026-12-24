@@ -15,7 +15,7 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 
 ## Next steps (strictly in order; step 1 is where the next session starts)
 Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan; Phase 21 runs ahead at his word (D61).
-1. 21.5: the proposal is DECIDED (docs/plan/phases/21-settings-proposal.md, D63, Ivan 2026-12-24: "Yes,but ask first.", so background pictures ask first). Not started yet. Send Part 1 to the workshop chat (folder BUSNUS; it has unsaved v9 work in the same skill files, so never edit them from here), check its result, then build Part 2 in the Hub. Done when: a choice saved through the Hub is what `project-settings.mjs --get` prints in a throwaway project.
+1. 21.5: the proposal is DECIDED (docs/plan/phases/21-settings-proposal.md, D63, Ivan 2026-12-24: "Yes,but ask first.", so background pictures ask first). Not started yet. D64 (decided: a small demo to try when it is about how something works, a picture when it is about looks; same setting) goes along with it. Send Part 1 to the workshop chat (folder BUSNUS; it has unsaved v9 work in the same skill files, so never edit them from here), check its result, then build Part 2 in the Hub. Done when: a choice saved through the Hub is what `project-settings.mjs --get` prints in a throwaway project.
    Read first: docs/plan/phases/21-settings-proposal.md, docs/plan/phases/21-settings.md
 2. 21.8 milestone with him, after he has restarted the Hub: he looks at the meter, Settings and Cost pages and tries "Save and continue in a new chat" on a real Hub chat.
 3. Phase 19 leftovers with Ivan: his word on the clean page, 19.6 try-out (write in a Hub work chat, rehearse "Hand off and pick up", attach a picture, pin, fork), 19.15 (how to continue an open app chat: a copy / a chat-to-chat message test / only the new-chat link; "open" was explained to him), D60 read-aloud voice (the app's voice is a cloud voice; this PC has Zira and Matej; he said "we will explore other options"), Remote Control "connected / wanted / off / unknown" from the live file's bridgeSessionId plus the app record, compared with him.
@@ -23,7 +23,7 @@ Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan
 
 ## Waiting on the owner
 - Quit and start the Hub once more by hand: loads the icon menu (16.6; after that Restart is in the menu) and the faster cost counting. Then his word on the clean page, the Settings page and the Cost page. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
-- Choices: D64 small demos to try next to pictures [proposed: confirm my reading]; 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
+- Choices: 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
 - Small: delete old test chats (579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 
 ## Gotchas a fresh session would get wrong (max 8, only things still true)
