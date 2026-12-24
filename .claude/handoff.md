@@ -38,4 +38,4 @@ Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan
 - Folder rule: this chat owns tools/dashboard/, tools/app/, config/ and dashboard docs; the Jarvis chat owns tools/jarvis_trial/; ClipForge's start-up file is the ClipForge chat's.
 
 ## Running / not committed
-- Services running: Ivan's Hub app and its dashboard on 4780 (restarted 2026-12-24 15:15, runs all code up to 21.5). No helper running; all helper tasks passed except 14.7 (parked for Ivan, record 20261116-193726-14-7). No Hub test chat running.   ·   Not committed: nothing after the commit that follows this handoff
+- Services running: Ivan's Hub app and its dashboard on 4780 (restarted 2026-12-24 about 18:20, runs all code up to 21.8). No helper running; all helper tasks passed except 14.7 (parked for Ivan, record 20261116-193726-14-7). No Hub test chat running.   ·   Not committed: nothing after the commit that follows this handoff
