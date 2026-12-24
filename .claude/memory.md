@@ -41,3 +41,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - What: practice chat in the Hub project (Sonnet), pressed on the real page at 5-hour 77 percent; 6 steps ok, /handoff 18 s, /pickup 15 s, the practice word came through, nothing committed by the practice chats; their notes were taken out of the handoff again. 5-hour went 77 to 80 with other chats working too.
 - Fixed: public/project.js opens the new chat by its id (also after the New chat form), lib/chatlist.mjs readChats takes a function for the Hub's chats, server.mjs passes it.
 - Lesson: "newest chat" is not "the chat just started" when another chat of the project is busy; follow the id. Cause of the strange chat name: the Hub's own list was read before the open list, which takes seconds; read the fast list last.
+
+## 2026-12-24 - Phase 21 "Limits and cost" closed
+- Ivan: "Yes, close it". Board ticked; the project's first report entries written (docs/report/topics/01-limits-and-cost.md, text only because `report` = short; the report page was not built).
+- No code changed at the close; the last test runs are those of 21.8. Limits at the close: 5-hour 37 percent, week 68 percent (2 points under his 70 percent warning).
+- Asked once: save the usage meter, save-and-continue button, Settings page or Cost page to his personal library? Save only what he names.

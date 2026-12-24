@@ -43,6 +43,7 @@ Every document with "read when". Keep this list current: new doc => new row, sam
 | docs/reference/CLAUDE_CONTROL.md | anything that starts, shows, answers or steers a Claude chat from the Hub (Phase 14): what works from outside, what splits a chat, with the tests |
 | docs/reference/FILEMAP.md | finding which code file to open: read only its `## Index` (one line per file), then `node ~/.claude/hooks/filemap.mjs --show <path>`; rebuilt with `--patch` when files change |
 | docs/reference/PC_FIT.md (created in step 0.3) | deciding what loads when, or any memory problem |
+| docs/report/ | someone asks "what did we do for <topic>?", or at a phase close: short entries per topic in topics/ (README.md there holds the format) |
 | docs/screenshots/ | the README pictures (made-up sample data only, never real projects) |
 | tools/dashboard/ | working on the dashboard code (server, readers, page, sample data) |
 | CLAUDE.md | always (rules, stack, docs map) |
