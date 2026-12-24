@@ -1,5 +1,5 @@
 # Handoff: Hub   (updated 2026-12-24)
-Git: main @ 5ba2107 "D65: same chat from the Hub" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only this handoff (committed right after)
+Git: main @ 849bdc0 "D66: the chat works like the Claude app" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only this handoff (committed right after)
 
 ## Where we are in the plan
 Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Phase 21 "Limits and cost" is DONE (closed 2026-12-24, "Yes, close it"). Next worked ahead of the board at his word (D57, D58): Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
