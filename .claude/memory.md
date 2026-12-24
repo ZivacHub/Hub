@@ -29,3 +29,7 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - What: lib/settings.mjs (flat .claude/busnus-settings.json, defaults in ~/.claude/busnus-config.json through project-settings.mjs --set-default), workflowSaver, new lib/settings-workflow-selftest.mjs, server wiring, sample data, settings.css, contract 21-settings.md. Workflow half done by the workshop chat on Ivan's yes, sent as a message with his words; its unsaved files are its own to commit.
 - Checks: 17 + 32 + 169 OK, workshop settings suite 47/47.
 - Lesson: a value written by a template into every project hides the owner's defaults; leave such keys out of templates.
+
+## 2026-12-24 - Hub restarted by Claude at Ivan's word ("Cant you do it?")
+- How: checked that nothing was started from the Hub, stopped the app and its dashboard by process id, started `Start Hub App.bat` through explorer.exe (so it is not a child of the Claude app). Settings, cost and usage answer with the new code. First cost count 12.3 s, longest wait for another page meanwhile 1.2 s.
+- Seen once: after the start the Hub window was hidden; running the launcher again showed it. Cause not known; look at it if it happens again.

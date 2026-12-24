@@ -16,13 +16,13 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 
 ## Next steps (strictly in order; step 1 is where the next session starts)
 Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan; Phase 21 runs ahead at his word (D61).
-1. 21.8 milestone with him, after he has restarted the Hub: he looks at the meter, Settings and Cost pages and tries "Save and continue in a new chat" on a real Hub chat. Until the restart the running Hub still saves settings into the old file (.claude/hub-settings.json); if one appears in a project, move its choice over and remove it.
+1. 21.8 milestone with him, the Hub was restarted 2026-12-24 15:15 by Claude at his word: he looks at the meter, Settings and Cost pages and tries "Save and continue in a new chat" on a real Hub chat.
    Read first: docs/plan/phases/21-limits-and-cost.md, docs/plan/phases/21-settings.md
 2. Phase 19 leftovers with Ivan: his word on the clean page, 19.6 try-out (write in a Hub work chat, rehearse "Hand off and pick up", attach a picture, pin, fork), 19.15 (how to continue an open app chat: a copy / a chat-to-chat message test / only the new-chat link; "open" was explained to him), D60 read-aloud voice (the app's voice is a cloud voice; this PC has Zira and Matej; he said "we will explore other options"), Remote Control "connected / wanted / off / unknown" from the live file's bridgeSessionId plus the app record, compared with him.
 3. Then: Phase 17 leftovers, 16.4 / 14.7 tries (unpark record 20261116-193726-14-7), gates for Phases 18 and 20, README app section and screenshots, Phase 13, Phase 10 (security pass over ALL routes incl. upload, chat-image, chat-fork, chat-pin, chat-handoff-round, chat-answer-app, settings-set, /api/usage, /api/cost), Phase 4.
 
 ## Waiting on the owner
-- Quit and start the Hub once more by hand: loads the icon menu (16.6; after that Restart is in the menu) and the faster cost counting. Then his word on the clean page, the Settings page and the Cost page. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
+- His word on the clean page, the Settings page and the Cost page. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
 - Choices: 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
 - Small: delete old test chats (579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 
@@ -37,4 +37,4 @@ Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan
 - Folder rule: this chat owns tools/dashboard/, tools/app/, config/ and dashboard docs; the Jarvis chat owns tools/jarvis_trial/; ClipForge's start-up file is the ClipForge chat's.
 
 ## Running / not committed
-- Services running: Ivan's Hub app and its dashboard on 4780 (its server code has 21.3 but not the step-by-step cost counting until he restarts). No helper running; all helper tasks passed except 14.7 (parked for Ivan, record 20261116-193726-14-7). No Hub test chat running.   ·   Not committed: nothing after the commit that follows this handoff
+- Services running: Ivan's Hub app and its dashboard on 4780 (restarted 2026-12-24 15:15, runs all code up to 21.5). No helper running; all helper tasks passed except 14.7 (parked for Ivan, record 20261116-193726-14-7). No Hub test chat running.   ·   Not committed: nothing after the commit that follows this handoff
