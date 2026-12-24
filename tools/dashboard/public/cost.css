@@ -1,0 +1,91 @@
+/* Cost page (step 21.6). On top of style.css: same tokens. The two bar colours were checked for colour-blind safety and contrast in light and dark. */
+:root { --k-main: #0070a6; --k-help: #d27830; }
+:root[data-theme="dark"] { --k-main: #369dd1; --k-help: #ce7a32; }
+
+.crumbs { display: flex; align-items: baseline; gap: 12px; font-size: 0.9375rem; }
+.crumbs a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs .here { font-weight: 650; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+.summary { font-size: 0.9375rem; }
+
+.cmain { max-width: 960px; margin: 0 auto; padding: 24px 24px 56px; display: grid; gap: 20px; }
+.cintro { display: grid; gap: 16px; }
+.explain { color: var(--muted); max-width: 72ch; }
+.loading { color: var(--muted); }
+#content { display: grid; gap: 20px; align-content: start; min-width: 0; }
+
+.cperiods { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0; min-width: 0; justify-self: start; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; }
+.cper { position: relative; display: block; }
+.cper input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cper span { display: flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 9px; border: 1px solid transparent; font-size: 0.9375rem; font-weight: 560; color: var(--muted); }
+.cper:hover span { color: var(--ink); }
+.cper input:checked + span { background: var(--surface); color: var(--ink); font-weight: 700; border-color: var(--accent); }
+.cper input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chead { display: grid; gap: 2px; justify-items: start; }
+.cback { color: var(--accent); font-weight: 600; font-size: 0.9375rem; text-decoration: none; }
+.cback::before { content: "‹ "; }
+.cback:hover { text-decoration: underline; }
+.ctitle { font-size: 1.375rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; outline: none; }
+
+.cpanel { padding: 18px 20px; min-width: 0; }
+.cpanel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; }
+.cpanel-head h2 { font-size: 1.125rem; margin: 0; }
+.chelp { color: var(--muted); font-size: 0.9375rem; max-width: 72ch; margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.8125rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.k-main { background: var(--k-main); }
+.k-help { background: var(--k-help); }
+.k-guess { background: repeating-linear-gradient(135deg, var(--k-main) 0 3px, color-mix(in oklab, var(--k-main) 45%, var(--surface)) 3px 6px); }
+
+.crows { display: grid; margin-top: 10px; }
+.crow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 20px; padding: 11px 8px; margin: 0 -8px; border-radius: 10px; }
+.crow:hover { background: var(--surface-2); }
+.crow-name { font-weight: 600; overflow-wrap: anywhere; }
+.crow-name a { color: var(--ink); text-decoration: none; }
+.crow-name a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.crow-name a:hover { color: var(--accent); text-decoration: underline; }
+.crow-name a:focus-visible { outline: none; }
+.crow-name a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.crow-num { display: grid; grid-template-columns: auto 5.2em; gap: 0 10px; text-align: right; align-items: baseline; white-space: nowrap; }
+.crow-num b { font-weight: 650; }
+.crow-num span { color: var(--muted); font-size: 0.875rem; }
+.cbar { grid-column: 1 / -1; display: flex; gap: 2px; height: 10px; }
+.cseg { display: block; height: 100%; min-width: 2px; flex: none; }
+.cseg:last-child { border-radius: 0 4px 4px 0; flex-shrink: 1; }
+.crow-meta { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; }
+.crow.quiet .crow-name { font-weight: 500; color: var(--muted); }
+.cfoot { color: var(--muted); font-size: 0.875rem; margin-top: 10px; }
+#more { margin-top: 10px; }
+
+.cnone { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 24px 20px; color: var(--muted); display: grid; gap: 6px; justify-items: start; }
+.cnone-title { color: var(--ink); font-weight: 650; font-size: 1.0625rem; }
+.cnone a { color: var(--accent); font-weight: 600; }
+
+.cexact { padding: 14px 20px; min-width: 0; }
+.cexact summary { cursor: pointer; font-weight: 650; }
+.ctable-wrap { overflow-x: auto; margin-top: 14px; }
+.ctable { border-collapse: collapse; width: 100%; font-size: 0.8125rem; }
+.ctable caption { text-align: left; font-weight: 650; font-size: 0.875rem; padding-bottom: 6px; }
+.ctable th, .ctable td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.ctable thead th { color: var(--muted); font-weight: 600; white-space: normal; vertical-align: bottom; }
+.ctable th:first-child { text-align: left; padding-left: 0; font-weight: 600; white-space: normal; min-width: 13em; }
+
+.ctip { position: fixed; z-index: 30; pointer-events: none; display: grid; gap: 4px; max-width: min(320px, calc(100vw - 16px)); padding: 10px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 8px 28px oklch(20% 0.02 255 / 0.18); font-size: 0.8125rem; color: var(--muted); }
+.ctip[hidden] { display: none; }
+.ctip b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.ctip-row { display: flex; align-items: center; gap: 7px; }
+.ctip strong { color: var(--ink); font-weight: 700; }
+
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (max-width: 720px) {
+  .cmain { padding: 16px 16px 48px; }
+  .top-inner { flex-wrap: wrap; padding: 12px 16px; gap: 8px 16px; }
+  .summary { order: 3; flex-basis: 100%; }
+  .top-tools { margin-left: auto; }
+  .cpanel, .cexact { padding: 14px; }
+  .crow-num { grid-template-columns: auto auto; }
+}
+@media (forced-colors: active) { .cseg, .key { forced-color-adjust: none; } }

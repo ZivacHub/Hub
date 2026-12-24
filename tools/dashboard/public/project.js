@@ -135,6 +135,9 @@ function openProjectMenu() {
       { label: "New chat", icon: "plus", onSelect: () => startNewChat($("pt-more")) },
       { label: "Next steps from the handoff", icon: "clock", onSelect: () => openDrawer("next", $("pt-more")) },
       { sep: true },
+      { label: "Cost of this project", icon: "chart", onSelect: () => { location.href = `/cost.html?project=${encodeURIComponent((data && data.project && data.project.name) || NAME)}`; } },
+      { label: "Settings", icon: "sliders", onSelect: () => { location.href = "/settings.html"; } },
+      { sep: true },
       { label: updatedText || "Not updated yet", disabled: true },
     ],
   });

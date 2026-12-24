@@ -287,6 +287,9 @@ function mount(slot) {
         }
         chats.append(ul);
       }
+      const more = h("a", "um-more", project ? "Where this project's tokens go" : "Where your tokens go");
+      more.href = "/cost.html" + (project ? "?project=" + encodeURIComponent(project) : "");
+      chats.append(more);
       kids.push(chats);
       if (v.notes.length) kids.push(h("section", "um-notes", v.notes.map((n) => h("p", "um-muted", n))));
     }

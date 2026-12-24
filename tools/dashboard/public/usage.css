@@ -58,6 +58,8 @@
 .um-cfill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .um-cmeta { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--muted); font-size: 0.75rem; }
 .um-live { color: var(--c-run); background: var(--c-run-bg); padding: 0 6px; border-radius: 999px; font-weight: 600; }
+.um-more { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.um-more:hover { text-decoration: underline; }
 .um-notes { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 
 /* narrower screens: drop the long stop words first, then the weekly group (the panel still has everything) */

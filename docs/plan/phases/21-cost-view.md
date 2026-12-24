@@ -2,7 +2,7 @@ Read when: building or changing the cost view (Phase 21).
 # Phase 21, step 21.6: the cost view data (contract)
 
 Goal (Ivan, point 4): "Cost view per project: tokens per chat and per phase, split main chat vs helpers, so I can see where tokens go."
-Code: `tools/dashboard/lib/cost.mjs` (read-only; `node tools/dashboard/lib/cost.mjs --selftest`). Sample data: `tools/dashboard/demo/cost.json` (for `--demo`). The route and the page come in a later step.
+Code: `tools/dashboard/lib/cost.mjs` (read-only; `node tools/dashboard/lib/cost.mjs --selftest`). Sample data: `tools/dashboard/demo/cost.json` (for `--demo`). Route: docs/plan/phases/21-settings.md ("Wiring (server): cost"). Page: section "The page" below.
 
 ## Call
 ```js
@@ -49,6 +49,16 @@ Token kinds: `fresh` = new input, `cacheWrite` = text stored for re-use, `cacheR
   - `mixed` (phase level only): shares from more than one basis. `none`: no main share.
 - Helper files with no record (not started through the BUSNUS hooks) and records with no usable step go to the "not matched" row.
 - The weighting numbers are the Hub's own.
+
+## Reading without freezing the server (2026-12-24)
+`await cost.prepare(name | null, { since })` reads what is new, one file at a time with a pause in between; the route calls it before `forProject` / `overview`. Parsed chats stay in memory until one of their files changes (size or time). All projects on this PC: about 6 s the first time, longest single pause about 0.6 s, then only changed chats.
+
+## The page (2026-12-24)
+- `public/cost.html|css|js` (drawing) + `public/cost-view.js` (pure: words, widths, order; test `public/cost-selftest.mjs`). Address `/cost.html[?project=<name>][&days=7|30]`; Back and Forward work.
+- All projects: biggest first, click opens one. One project: chats biggest first (top 10, "Show all"), phases by size with "Not matched" last, exact counts in a closed table.
+- The main chats' part per phase is ALWAYS striped and called "a guess"; helper parts are plain. `recordedOnly` is said in words, never drawn.
+- Links: dashboard top bar (Cost, Settings), project menu, usage meter panel.
+- Bar colours `--k-main` / `--k-help` were checked for colour-blind safety and contrast on both backgrounds; check again when changing them.
 
 ## Row for docs/INDEX.md
 `| docs/plan/phases/21-cost-view.md | Contract of the cost view data (shape, sources, weighting, exact vs estimate) | building or changing the cost view (Phase 21) |`

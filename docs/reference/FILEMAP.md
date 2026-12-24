@@ -43,7 +43,7 @@ tools/dashboard/lib/chatlog.mjs (671 lines): Chat log feed (Phase 19, "Claude in
 tools/dashboard/lib/chats.mjs (1441 lines): Chat engine (plan Phase 14, step 14.1). Starts, answers and stops "Hub chats": windowle...
 tools/dashboard/lib/commands.mjs (161 lines): Slash-command list for the Hub chat box (Phase 19). Read only, no dependencies.
 tools/dashboard/lib/control.mjs (166 lines): Start / stop engine (plan Phase 11). It can ONLY run the programs listed in config/proj...
-tools/dashboard/lib/cost.mjs (317 lines): Cost view data (phase 21, step 21.6). READ-ONLY: reads the saved chat files (.jsonl) an...
+tools/dashboard/lib/cost.mjs (368 lines): Cost view data (phase 21, step 21.6). READ-ONLY: reads the saved chat files (.jsonl) an...
 tools/dashboard/lib/cpu.mjs (79 lines): Is a program the Hub started actually busy, or just sitting there? (plan step 12.3)
 tools/dashboard/lib/data.mjs (232 lines): Dashboard data (plan steps 3.1, 3.5, 3.6, 6.1, 6.4). READ-ONLY: every function only rea...
 tools/dashboard/lib/done.mjs (39 lines): "Everything is done" (plan step 12.3, D28 and D32): once something has been working and...
@@ -60,26 +60,31 @@ tools/dashboard/lib/uploads.mjs (289 lines): Upload store (plan Phase 19, step 1
 tools/dashboard/lib/usage.mjs (774 lines): Usage meter feed (Phase 21, step 21.2). READ-ONLY: it reads files and asks one windowle...
 tools/dashboard/public/app.js (687 lines): Hub dashboard page. Reading is plain GETs. The only things that change anything are the...
 tools/dashboard/public/chatview.css (366 lines): Chat workspace on the project page (Phase 19; clean-up redesign 2026-11). Uses the Hub...
-tools/dashboard/public/chatview.js (1565 lines): Hub chat workspace (Phase 19; clean-up redesign 2026-11). One chat shown as a real conv...
+tools/dashboard/public/chatview.js (1567 lines): Hub chat workspace (Phase 19; clean-up redesign 2026-11). One chat shown as a real conv...
+tools/dashboard/public/cost-selftest.mjs (24 lines): Self-test of the cost page's pure part: node tools/dashboard/public/cost-selftest.mjs (...
+tools/dashboard/public/cost-view.js (92 lines): Pure part of the cost page (step 21.6): turns GET /api/cost answers into words and widt...
+tools/dashboard/public/cost.css (91 lines): Cost page (step 21.6). On top of style.css: same tokens. The two bar colours were check...
+tools/dashboard/public/cost.html (40 lines): Hub · Cost
+tools/dashboard/public/cost.js (170 lines): Hub cost page (step 21.6). Reading only: GET /api/cost (all projects) or /api/cost?proj...
 tools/dashboard/public/helpers.css (93 lines): Helpers screen (step 15.5). On top of style.css: same tokens, a few extra state colours.
 tools/dashboard/public/helpers.html (38 lines): Hub · Helpers
 tools/dashboard/public/helpers.js (183 lines): Hub Helpers screen. Reading only: one GET (/api/helpers), no buttons that change anything.
-tools/dashboard/public/index.html (79 lines): Hub
+tools/dashboard/public/index.html (80 lines): Hub
 tools/dashboard/public/md-selftest.mjs (189 lines): node tools/dashboard/public/md-selftest.mjs -> checks the markdown renderer with a tiny...
 tools/dashboard/public/md.css (63 lines): Markdown replies (Phase 19). Everything lives under .md and uses the dashboard colour t...
 tools/dashboard/public/md.js (392 lines): Small, safe markdown renderer for Claude's replies (Phase 19). Hand-written, no library.
 tools/dashboard/public/project.css (140 lines): Project page (step 17.4; clean-up redesign 2026-11): the chat is the page. On top of st...
 tools/dashboard/public/project.html (50 lines): Hub · Project
-tools/dashboard/public/project.js (438 lines): Hub project page (step 17.4, chat workspace from Phase 19, clean-up redesign 2026-11)....
+tools/dashboard/public/project.js (441 lines): Hub project page (step 17.4, chat workspace from Phase 19, clean-up redesign 2026-11)....
 tools/dashboard/public/settings.css (87 lines): Settings screen (step 21.4). On top of style.css: same tokens.
 tools/dashboard/public/settings.html (38 lines): Hub · Settings
 tools/dashboard/public/settings.js (194 lines): Hub Settings screen. Reads GET /api/settings; a change sends one guarded POST /api/acti...
-tools/dashboard/public/style.css (347 lines): Hub dashboard. Operate surface: calm, dense enough to scan, one accent. Light is the de...
+tools/dashboard/public/style.css (350 lines): Hub dashboard. Operate surface: calm, dense enough to scan, one accent. Light is the de...
 tools/dashboard/public/theme.js (5 lines): Runs before the page paints so there is no flash. Light is the default (D20); the choic...
 tools/dashboard/public/usage-selftest.mjs (93 lines): Self-test of the usage meter's pure formatting (step 21.2). Plain Node, no browser: nod...
-tools/dashboard/public/usage.css (79 lines): Usage meter in the top bar (step 21.2). On top of style.css: same colour tokens (--warn...
-tools/dashboard/public/usage.js (357 lines): Usage meter in the top bar (Phase 21, step 21.2, page side). Read-only: one GET /api/us...
-tools/dashboard/server.mjs (1156 lines): Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the...
+tools/dashboard/public/usage.css (81 lines): Usage meter in the top bar (step 21.2). On top of style.css: same colour tokens (--warn...
+tools/dashboard/public/usage.js (360 lines): Usage meter in the top bar (Phase 21, step 21.2, page side). Read-only: one GET /api/us...
+tools/dashboard/server.mjs (1158 lines): Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the...
 tools/hub_status/server.mjs (101 lines): Hub status helper for Jarvis (plan Phase 2): a tiny MCP server (stdio, no dependencies)...
 tools/hub_status/status.mjs (114 lines): Hub status reader (plan step 2.1 + 2.5): what every BUSNUS project looks like, from its...
 tools/jarvis_trial/gemini_relay.py (348 lines): Local relay between the isair/jarvis trial and Gemini's OpenAI-compatible endpoint (D12...
@@ -629,7 +634,7 @@ export function makeControl(opts)
 ```
 <!-- sha1:31e4d11b8cda -->
 
-## tools/dashboard/lib/cost.mjs (317 lines)
+## tools/dashboard/lib/cost.mjs (368 lines)
 ```
 Cost view data (phase 21, step 21.6). READ-ONLY: reads the saved chat files (.jsonl) and the helper records; writes nothing.
 export const WEIGHTS
@@ -649,7 +654,7 @@ function readText(text, chat, agentId)
 export function shapeProject(name, chats, records, phaseTitles, {...})
 export function makeCost({...})
 ```
-<!-- sha1:6d7a0c04875b -->
+<!-- sha1:926a5c14f317 -->
 
 ## tools/dashboard/lib/cpu.mjs (79 lines)
 ```
@@ -917,7 +922,7 @@ vars: --cv-col, --glow
 ```
 <!-- sha1:07fd2fac7a4a -->
 
-## tools/dashboard/public/chatview.js (1565 lines)
+## tools/dashboard/public/chatview.js (1567 lines)
 ```
 Hub chat workspace (Phase 19; clean-up redesign 2026-11). One chat shown as a real conversation, and nothing else on the page:
 uses: ./md.js, ./usage.js
@@ -933,7 +938,82 @@ export function fmtBytes(n)
 async function getJson(url)
 export function createChatView(deps)
 ```
-<!-- sha1:7f900fe71efc -->
+<!-- sha1:1a6dc54a33b2 -->
+
+## tools/dashboard/public/cost-selftest.mjs (24 lines)
+```
+Self-test of the cost page's pure part: node tools/dashboard/public/cost-selftest.mjs (sample data only, no server, writes noth...
+uses: ./cost-view.js
+fn ok(n, c)
+```
+<!-- sha1:29f55c4d6b94 -->
+
+## tools/dashboard/public/cost-view.js (92 lines)
+```
+Pure part of the cost page (step 21.6): turns GET /api/cost answers into words and widths. No page access, so node can test it...
+export const PERIODS
+export function sinceDate(days, now)
+export function size(n)
+export function percent(part, whole)
+fn width(part, max)
+fn plural(n, word)
+export function phaseName(p)
+function hoursText(h)
+function dayText(iso, now)
+export function modelName(id)
+fn modelsText(models)
+fn split(main, helpers, max)
+export function overviewView(data)
+export function projectView(data, now)
+function sum(a, b)
+export const KINDS
+export fn exact(n)
+```
+<!-- sha1:efe727aed7f1 -->
+
+## tools/dashboard/public/cost.css (91 lines)
+```
+Cost page (step 21.6). On top of style.css: same tokens. The two bar colours were checked for colour-blind safety and contrast...
+vars: --k-main, --k-help
+77 rules, 2 media queries
+```
+<!-- sha1:c6ea72786ebc -->
+
+## tools/dashboard/public/cost.html (40 lines)
+```
+Hub · Cost
+uses: style.css, cost.css, theme.js, cost.js
+title: Hub · Cost
+ids: #summary, #demo-tag, #theme, #banner, #cost-main, #periods, #content
+button #theme
+```
+<!-- sha1:a582ab7ff577 -->
+
+## tools/dashboard/public/cost.js (170 lines)
+```
+Hub cost page (step 21.6). Reading only: GET /api/cost (all projects) or /api/cost?project= . No button changes anything.
+uses: ./cost-view.js
+fn $(id)
+function h(tag, props, ...kids)
+function readAddress()
+function address(project, days)
+function go(project, days)
+function showTip(el, x, y)
+fn hideTip()
+function seg(cls, w)
+function row(r, {...})
+fn legend(guess)
+function section(id, title, help, guess, ...kids)
+fn none(title, text)
+function table(caption, first, rows)
+function drawOverview(data)
+function drawProject(data)
+function draw()
+function drawPeriods()
+async function load({...})
+function paintToggle()
+```
+<!-- sha1:7e725f2ceb5d -->
 
 ## tools/dashboard/public/helpers.css (93 lines)
 ```
@@ -972,7 +1052,7 @@ function paintToggle()
 ```
 <!-- sha1:24d2e8a5c8d6 -->
 
-## tools/dashboard/public/index.html (79 lines)
+## tools/dashboard/public/index.html (80 lines)
 ```
 Hub
 uses: style.css, usage.css, theme.js, app.js, usage.js
@@ -980,7 +1060,7 @@ title: Hub
 ids: #summary, #usage-meter, #demo-tag, #updated, #theme, #banner, #game, #needs-panel, #h-needs, #needs-count, #needs, #h-running
 button #theme
 ```
-<!-- sha1:1d192d2d7ed0 -->
+<!-- sha1:c96d9fbc124e -->
 
 ## tools/dashboard/public/md-selftest.mjs (189 lines)
 ```
@@ -1049,7 +1129,7 @@ button #theme
 ```
 <!-- sha1:859f54bb9dbd -->
 
-## tools/dashboard/public/project.js (438 lines)
+## tools/dashboard/public/project.js (441 lines)
 ```
 Hub project page (step 17.4, chat workspace from Phase 19, clean-up redesign 2026-11). One project: the chat IS the page.
 uses: ./chatview.js
@@ -1086,7 +1166,7 @@ function fail(msg)
 async function load()
 function paintToggle()
 ```
-<!-- sha1:6684cb2aacc2 -->
+<!-- sha1:fcad199dc2f1 -->
 
 ## tools/dashboard/public/settings.css (87 lines)
 ```
@@ -1130,13 +1210,13 @@ function paintToggle()
 ```
 <!-- sha1:8ef225fb7476 -->
 
-## tools/dashboard/public/style.css (347 lines)
+## tools/dashboard/public/style.css (350 lines)
 ```
 Hub dashboard. Operate surface: calm, dense enough to scan, one accent. Light is the default, dark by switch (D20).
 vars: --bg, --surface, --surface-2, --ink, --muted, --line, --line-strong, --accent, --accent-soft, --track, --warn, --warn-bg
-236 rules, 4 media queries
+239 rules, 4 media queries
 ```
-<!-- sha1:fe33413c88e1 -->
+<!-- sha1:97a11f413a8e -->
 
 ## tools/dashboard/public/theme.js (5 lines)
 ```
@@ -1154,14 +1234,14 @@ fn hv(level, o)
 ```
 <!-- sha1:a218e72d93f7 -->
 
-## tools/dashboard/public/usage.css (79 lines)
+## tools/dashboard/public/usage.css (81 lines)
 ```
 Usage meter in the top bar (step 21.2). On top of style.css: same colour tokens (--warn, --c-bad, --accent ...), light and dark.
-58 rules, 2 media queries
+60 rules, 2 media queries
 ```
-<!-- sha1:1486ebe4cf29 -->
+<!-- sha1:b0374263b8af -->
 
-## tools/dashboard/public/usage.js (357 lines)
+## tools/dashboard/public/usage.js (360 lines)
 ```
 Usage meter in the top bar (Phase 21, step 21.2, page side). Read-only: one GET /api/usage on load, then every 60 s while the t...
 export const DEFAULT_LEVELS
@@ -1192,9 +1272,9 @@ function mark(kind)
 function bar(width, status, cls)
 function mount(slot)
 ```
-<!-- sha1:a0f60d332973 -->
+<!-- sha1:93855d148a0a -->
 
-## tools/dashboard/server.mjs (1156 lines)
+## tools/dashboard/server.mjs (1158 lines)
 ```
 Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the one POST route (/api/action) can only
 uses: ./lib/running.mjs, ./lib/cpu.mjs, ./lib/done.mjs, ./lib/game.mjs, ./lib/throttle.mjs, ./lib/pauses.mjs, ./lib/appanswer.mjs, ./lib/handoffround.mjs, ./lib/pins.mjs, ./lib/chatimage.mjs
@@ -1214,7 +1294,7 @@ async function usageApi(sp)
 fn knownProjectNames()
 function makeDemoSettingsStore()
 function settingsAction(body)
-function costApi(sp)
+async function costApi(sp)
 fn hostOk(h)
 fn err(m)
 async function gameAction(body)
@@ -1237,7 +1317,7 @@ function demoImage(id, m, b, demoJson)
 async function chatAction(body)
 async function handleAction(req, send)
 ```
-<!-- sha1:a291d84ab214 -->
+<!-- sha1:7d0fe44684dc -->
 
 ## tools/hub_status/server.mjs (101 lines)
 ```

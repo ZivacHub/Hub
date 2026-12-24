@@ -1,0 +1,24 @@
+// Self-test of the cost page's pure part: node tools/dashboard/public/cost-selftest.mjs  (sample data only, no server, writes nothing)
+import { readFileSync } from "node:fs";
+import { sinceDate, size, percent, phaseName, modelName, overviewView, projectView } from "./cost-view.js";
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) pass++; else { fail++; console.log("FAIL " + n); } };
+const demo = JSON.parse(readFileSync(new URL("../demo/cost.json", import.meta.url), "utf8")), now = Date.parse("2026-12-24T12:00:00Z");
+ok("since: 7 and 30 days back, all time and nonsense are empty", sinceDate("7", now) === "2026-12-17" && sinceDate("30", now) === "2026-11-24" && sinceDate("", now) === "" && sinceDate("99", now) === "" && sinceDate("x", now) === "");
+ok("sizes in plain steps", size(117794013) === "118 M" && size(2445410) === "2.4 M" && size(999700) === "1.0 M" && size(48203) === "48 k" && size(3) === "under 1 k" && size(0) === "0" && size(9.96e6) === "10 M");
+ok("percent never says 0% for something small, never fails on zero", percent(1, 1000) === "under 1%" && percent(0, 10) === "0%" && percent(5, 0) === "0%" && percent(1, 3) === "33%");
+ok("phase names lose the notes in brackets and cut words", phaseName({ phase: 14, title: "Run my chats from the Hub (Ivan's wish 2026-11-13; 1" }) === "Phase 14: Run my chats from the Hub" && phaseName({ phase: 3, title: "" }) === "Phase 3" && phaseName({ phase: null }) === "Not matched to a phase" && phaseName({ phase: 21, title: "a".repeat(80) + " word cutt" }).endsWith("…"));
+ok("model names", modelName("sonnet-5-5") === "Sonnet 5.5" && modelName("opus-5") === "Opus 5" && modelName("haiku-4-5-20251001") === "Haiku 4.5" && modelName("other-model") === "other-model");
+const o = overviewView(demo.overview);
+ok("overview: biggest first, widths against the biggest, shares", o.rows[0].name === "Hub" && Math.abs(o.rows[0].mainWidth + o.rows[0].helpersWidth - 100) < 0.01 && o.rows[0].share === "80%" && o.rows[1].share === "20%");
+const zero = { weighted: 0, main: { weighted: 0 }, helpers: { weighted: 0 }, all: {} };
+const o2 = overviewView({ projects: [{ name: "Empty", totals: zero, chatCount: 0 }, ...demo.overview.projects] });
+ok("overview: projects without chats are counted, not drawn", o2.rows.length === 2 && o2.empty === 1 && overviewView({ projects: [] }).rows.length === 0);
+const p = projectView(demo.projects.Hub, now);
+ok("project: chats biggest first and all there", p.chats.length === 4 && p.chats.every((c, i) => !i || p.chats[i - 1].total >= c.total));
+ok("project: chat sizes add up to the total", p.chats.reduce((s, c) => s + c.total, 0) === demo.projects.Hub.totals.weighted);
+ok("project: not matched is last, a lost chat file is said", p.phases.at(-1).unmatched && p.phases.some((x) => x.meta.includes("640 k more helper tokens whose chat file is gone")));
+ok("project: the totals table carries the exact numbers", p.totals[2][1] === demo.projects.Hub.totals.all);
+ok("project without chats does not break", projectView({ name: "x", totals: zero, chatCount: 0, chats: [], phases: [] }).chats.length === 0);
+console.log(`cost page self-test: ${pass} OK, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -176,30 +176,63 @@ export function makeCost({ homeDir = homedir(), bussnusRoot, projects = () => []
     return new Map();
   };
 
-  function loadChats(project, sinceMs) {
+  // Parsed chats are remembered until one of their files changes (size or time), so a second look only reads what is new.
+  const parsed = new Map(); // main file path -> { sig, chat | null }
+  // One step per file read, so the server can answer other requests in between (prepare); forProject simply runs all steps.
+  function* chatSteps(project, sinceMs) {
     const dir = join(homeDir, ".claude", "projects", encodeCwd(join(bussnusRoot || "", project)));
     let names; try { names = readdir(dir); } catch { return []; }
     const chats = [];
     for (const n of names) {
       if (!n.endsWith(".jsonl")) continue;
       const sessionId = n.slice(0, -6), file = join(dir, n), sub = join(dir, sessionId, "subagents");
-      let newest = 0;
-      try { newest = stat(file).mtimeMs; } catch { continue; }
+      let newest = 0, sig = "";
+      const look = (p) => { const s = stat(p); newest = Math.max(newest, s.mtimeMs); sig += `${p}:${s.size}:${s.mtimeMs};`; };
+      try { look(file); } catch { continue; }
       let subs = [];
       try { if (exists(sub)) subs = readdir(sub).filter((f) => f.endsWith(".jsonl")); } catch {}
-      for (const f of subs) { try { newest = Math.max(newest, stat(join(sub, f)).mtimeMs); } catch {} }
+      for (const f of subs) { try { look(join(sub, f)); } catch {} }
       if (sinceMs && newest < sinceMs) continue;                 // not touched since: skip without reading
-      const chat = { sessionId, main: zero(), helpers: zero(), seen: new Map(), mainReplies: [], agents: new Map(), models: {}, times: [], title: "" };
-      try { readText(String(readFileFn(file)), chat, null); } catch { continue; }
-      for (const f of subs) {
-        const aid = f.replace(/^agent-/, "").slice(0, -6);
-        try { readText(String(readFileFn(join(sub, f))), chat, aid); } catch {}
+      const known = parsed.get(file);
+      let chat = known && known.sig === sig ? known.chat : undefined;
+      if (chat === undefined) {
+        chat = { sessionId, main: zero(), helpers: zero(), seen: new Map(), mainReplies: [], agents: new Map(), models: {}, times: [], title: "" };
+        try { readText(String(readFileFn(file)), chat, null); } catch { continue; }
+        yield;
+        for (const f of subs) {
+          const aid = f.replace(/^agent-/, "").slice(0, -6);
+          try { readText(String(readFileFn(join(sub, f))), chat, aid); } catch {}
+          yield;
+        }
+        chat.seen = null;                                        // only needed while reading
+        if (!chat.times.length || (!chat.main.replies && !chat.helpers.replies)) chat = null;
+        parsed.set(file, { sig, chat });
       }
-      if (!chat.times.length || (!chat.main.replies && !chat.helpers.replies)) continue;
-      if (sinceMs && Math.max(...chat.times) < sinceMs) continue;
+      if (!chat) continue;
+      if (sinceMs && chat.times.reduce((a, b) => (b > a ? b : a), 0) < sinceMs) continue;
       chats.push(chat);
     }
     return chats;
+  }
+  function loadChats(project, sinceMs) {
+    const it = chatSteps(project, sinceMs);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  }
+  const listNames = () => (projects() || []).map((p) => (typeof p === "string" ? p : p && p.name)).filter(Boolean);
+  /** Reads what is new, one file at a time with a pause in between, so the server stays responsive. name = one project, none = all. */
+  let queue = Promise.resolve();
+  function prepare(name, { since } = {}) {
+    const run = async () => {
+      for (const n of name ? [name] : listNames()) {
+        const hit = cache.get(n + "|" + (since ? toMs(since) : 0));
+        if (hit && clock() - hit.at < CACHE_MS) continue;
+        const it = chatSteps(n, since ? toMs(since) : 0);
+        while (!it.next().done) await new Promise((r) => setImmediate(r));
+        forProject(n, { since });
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+    return (queue = queue.then(run, run));                       // two pages asking at once never read the same files twice
   }
 
   function forProject(name, { since } = {}) {
@@ -211,10 +244,9 @@ export function makeCost({ homeDir = homedir(), bussnusRoot, projects = () => []
     return value;
   }
   function overview({ since } = {}) {
-    const list = (projects() || []).map((p) => (typeof p === "string" ? p : p && p.name)).filter(Boolean);
-    return { projects: list.map((name) => { const r = forProject(name, { since }); return { name, totals: r.totals, chatCount: r.chatCount }; }) };
+    return { projects: listNames().map((name) => { const r = forProject(name, { since }); return { name, totals: r.totals, chatCount: r.chatCount }; }) };
   }
-  return { forProject, overview };
+  return { forProject, overview, prepare };
 }
 
 // ---------------------------------------------------------------- self-test
@@ -303,6 +335,25 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && pro
     for (let i = 0; i < 70; i++) writeFileSync(join(proj("Empty"), "cap" + String(i).padStart(3, "0") + ".jsonl"), reply("c" + i, i, [1, 0, 0, 1]) + "\n");
     const capped = makeCost({ homeDir: home, bussnusRoot: root, now: () => 1, helperRecords: () => [] }).forProject("Empty");
     ok("chat list capped at 60, totals cover all 70", capped.chats.length === 60 && capped.chatCount === 70 && capped.totals.all.replies === 70);
+    // remembered chats and the step-by-step reading (prepare)
+    {
+      const readsOf = []; const clk = { t: 1 };
+      const m = makeCost({ homeDir: home, bussnusRoot: root, projects: () => ["P1", "Empty"], now: () => clk.t, helperRecords: () => [], readFileFn: (p) => { if (p.endsWith(".jsonl")) readsOf.push(p); return readFileSync(p, "utf8"); } });
+      let turns = 0, ready = false; const tick = () => { turns++; if (!ready) setImmediate(tick); }; setImmediate(tick);
+      await m.prepare(); ready = true;
+      const n1 = readsOf.length;
+      ok("prepare reads all projects and lets other work run in between", n1 > 70 && turns >= 70);
+      const one = JSON.stringify(m.overview());
+      ok("after prepare nothing is read again", readsOf.length === n1);
+      ok("prepare gives the same numbers as reading in one go", one === JSON.stringify(makeCost({ homeDir: home, bussnusRoot: root, projects: () => ["P1", "Empty"], now: () => 1, helperRecords: () => [] }).overview()));
+      clk.t += 61000; m.overview();
+      ok("after 60 s unchanged chat files are not read again", readsOf.length === n1);
+      writeFileSync(join(proj("Empty"), "cap000.jsonl"), reply("c0", 0, [1, 0, 0, 1]) + "\n" + reply("new", 1, [5, 0, 0, 1]) + "\n");
+      clk.t += 61000; const again = m.forProject("Empty");
+      ok("a changed chat file is read again, only that one", readsOf.length === n1 + 1 && again.totals.all.replies === 71);
+      const both = await Promise.all([m.prepare("P1", { since: "2019-01-01" }), m.prepare("P1", { since: "2019-01-01" })]);
+      ok("two requests at once share the reading", both.length === 2 && readsOf.length === n1 + 1);
+    }
     // default record reader (files in .claude/helpers)
     mkdirSync(join(root, "P2", ".claude", "helpers"), { recursive: true });
     writeFileSync(join(root, "P2", ".claude", "helpers", "x.json"), JSON.stringify({ step: "5.1", tokens: 7, startedAt: iso(0), finishedAt: iso(1), sessionId: "s" }));

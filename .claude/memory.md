@@ -394,3 +394,9 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 ## 2026-12-24 - 16.6 icon menu with Restart and Quit icons
 - What: tools/app/panel/ (page, style, script, preload), lib/traypanel.mjs, panelRows / panelBounds / stopQuestion in lib/traymenu.mjs, restartHub in main.mjs, --restore=<ids> (startup.mjs, projects.mjs startProjects). Hub chats are separate programs and survive a restart.
 - Lessons: a Windows tray menu can only hold text lines, so icons need an own window; never setContextMenu next to it. In a test hold the window open (a click elsewhere closes it and a picture then never comes). An Electron main file with a top-level await blocks the app's start.
+
+## 2026-12-24 - 21.6 cost page, links to cost and settings (21.4 and 21.6 done)
+- What: /cost.html (public/cost.html|css|js, cost-view.js, cost-selftest.mjs), prepare() in lib/cost.mjs, links in index.html, project.js and usage.js. Contract: docs/plan/phases/21-cost-view.md.
+- Checks: same totals as token-report for three real projects; every link, period, back button, error and empty state clicked through with sample data; looked at with the real numbers too (pictures not saved in the repo).
+- Finding: over all projects main chats use about 87 percent, helpers 13. In the Hub project 61 percent is "not matched to a phase", because 28 of 51 helper tasks have no step number.
+- Lesson: counting all chats in one go froze the whole Hub for 10 s; anything that reads many chat files must pause between files and remember what did not change.

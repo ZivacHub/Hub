@@ -232,7 +232,7 @@ function settingsAction(body) {
 // Cost view (Phase 21.6, read only): GET /api/cost[?project=<exact name>[&since=YYYY-MM-DD]]. Shape: docs/plan/phases/21-cost-view.md.
 const costDemo = DEMO ? JSON.parse(readFileSync(join(HERE, "demo", "cost.json"), "utf8")) : null;
 const costHooks = { engine: DEMO ? null : makeCost({ bussnusRoot: BUS_ROOT, projects: knownProjectNames }) };
-function costApi(sp) {
+async function costApi(sp) {
   const rawName = sp.get("project"), rawSince = sp.get("since");
   let since;
   if (rawSince !== null && rawSince !== "") {
@@ -240,12 +240,14 @@ function costApi(sp) {
     since = rawSince;
   }
   if (rawName === null) {
-    if (DEMO) return { status: 200, body: costDemo.overview };
+    if (DEMO) return { status: 200, body: { ...costDemo.overview, demo: true } };
+    await costHooks.engine.prepare?.(null, { since });   // step by step, so other pages keep getting answers
     return { status: 200, body: costHooks.engine.overview({ since }) };
   }
   const name = projectPageLib.resolveName(rawName, DEMO ? Object.keys(costDemo.projects) : knownProjectNames());
   if (!name) return { status: 404, body: { error: "unknown project" } };
-  if (DEMO) return { status: 200, body: costDemo.projects[name] };
+  if (DEMO) return { status: 200, body: { ...costDemo.projects[name], demo: true } };
+  await costHooks.engine.prepare?.(name, { since });
   return { status: 200, body: costHooks.engine.forProject(name, { since }) };
 }
 
@@ -613,7 +615,7 @@ const server = createServer(async (req, res) => {
     if (path === "/api/chat-handoff") { const r = handoffApi(new URL(req.url, "http://x").searchParams); return send(r.status, JSON.stringify(r.body)); }
     if (path === "/api/chat-log") { const r = await chatLogApi(new URL(req.url, "http://x").searchParams); return send(r.status, JSON.stringify(r.body)); }
     if (path === "/api/usage") return send(200, JSON.stringify(await usageApi(new URL(req.url, "http://x").searchParams)));
-    if (path === "/api/cost") { const r = costApi(new URL(req.url, "http://x").searchParams); return send(r.status, JSON.stringify(r.body)); }
+    if (path === "/api/cost") { const r = await costApi(new URL(req.url, "http://x").searchParams); return send(r.status, JSON.stringify(r.body)); }
     if (path === "/api/pins") { const p = new URL(req.url, "http://x").searchParams.get("project"); return send(200, JSON.stringify({ pins: pinHooks.pins.list(p === null ? undefined : p) })); }
     if (path === "/api/chat-image") {
       const r = await chatImageApi(new URL(req.url, "http://x").searchParams);
