@@ -46,3 +46,7 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Ivan: "Yes, close it". Board ticked; the project's first report entries written (docs/report/topics/01-limits-and-cost.md, text only because `report` = short; the report page was not built).
 - No code changed at the close; the last test runs are those of 21.8. Limits at the close: 5-hour 37 percent, week 68 percent (2 points under his 70 percent warning).
 - Library: Ivan "Save all four": usage meter, save-and-continue button, Settings page and Cost page saved with sample-data pictures and code, pushed to the private library repo.
+
+## 2026-12-24 - Practice chat for the 19.6 try-out set up
+- Started from the real Hub page (New chat form, Haiku, workflow skipped); the page opened the new chat by its id, so that 21.8 fix is now also seen with a real chat. The Hub window was hidden (closed with X); the launcher brought it back, still one app.
+- Limits: 5-hour 61, week 71 percent (over his 70 warning): small steps, no helpers.
