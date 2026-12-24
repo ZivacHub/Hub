@@ -20,3 +20,7 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Checks: same totals as token-report for three real projects; every link, period, back button, error and empty state clicked through with sample data; looked at with the real numbers too (pictures not saved in the repo).
 - Finding: over all projects main chats use about 87 percent, helpers 13. In the Hub project 61 percent is "not matched to a phase", because 28 of 51 helper tasks have no step number.
 - Lesson: counting all chats in one go froze the whole Hub for 10 s; anything that reads many chat files must pause between files and remember what did not change.
+
+## 2026-12-24 - 21.5 proposal written (nothing applied)
+- What: docs/plan/phases/21-settings-proposal.md, D63 [proposed]. Finding: the workflow has had its own settings file since 2026-11-25, so the Hub's Settings page reaches no chat; proposal = one file, the workflow's. All five quoted "before" lines checked: each is in the real skill file exactly once.
+- Lesson: before designing a file the workflow should read, search ~/.claude/hooks and skills for one that already exists.

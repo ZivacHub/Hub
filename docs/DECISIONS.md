@@ -395,3 +395,9 @@ Layout: the two sections below. When a decision is answered, move its block from
 **The owner said:** "Delete the antopics key, its been bugging us for long time now."
 **Result:** removed from his Windows user settings (the value was never read or shown). The Hub inherited it, which fits why the usage meter got no real numbers and could have charged Hub chats to the key instead of the Pro plan (the charging was not verified). Checked after: sign-in is claude.ai / Pro, and the Hub's usage check gives the app's numbers (5-hour 61, weekly 30). The running Hub keeps its old copy until it is restarted. The old orchestration project has its own key setting in its own file, not touched.
 **Affects:** Phases 14, 19, 21 (21.2), 24; confirms D2 (no Anthropic API key)
+
+## D63 — One settings file for the Hub and the workflow   [proposed 2026-12-24, waiting for Ivan's yes]
+**The owner said (2026-12-24):** "Yes, write it" (only the proposal; nothing is applied).
+**Found:** the workflow has had its own settings file since 2026-11-25 (`.claude/busnus-settings.json`); the Hub's page writes another one, so its choices reach no chat. The two also disagree on background pictures: always (D61, his choice 2026-11-24) against ask first (workflow, 2026-11-25).
+**Proposal:** the Hub's page uses the workflow's file. The workshop chat adds the missing choices and his defaults for all projects; then the Hub part is built here. Where nothing is set, pictures are "always" as in D61, unless he says ask first. This would replace the file name in D61.
+**Detail:** docs/plan/phases/21-settings-proposal.md. **Affects:** Phase 21 (21.4, 21.5), workshop skills plan, references, delegate, handoff.
