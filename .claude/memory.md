@@ -45,4 +45,4 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 ## 2026-12-24 - Phase 21 "Limits and cost" closed
 - Ivan: "Yes, close it". Board ticked; the project's first report entries written (docs/report/topics/01-limits-and-cost.md, text only because `report` = short; the report page was not built).
 - No code changed at the close; the last test runs are those of 21.8. Limits at the close: 5-hour 37 percent, week 68 percent (2 points under his 70 percent warning).
-- Asked once: save the usage meter, save-and-continue button, Settings page or Cost page to his personal library? Save only what he names.
+- Library: Ivan "Save all four": usage meter, save-and-continue button, Settings page and Cost page saved with sample-data pictures and code, pushed to the private library repo.

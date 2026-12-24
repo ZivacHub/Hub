@@ -14,7 +14,7 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 - 21.8 done: Settings and Cost pages approved ("Looks good"); first REAL "Save and continue in a new chat" round on a practice chat ("Try it now") worked; two page faults found and fixed (project.js opens the new chat; readChats asks for the Hub's chats after the slow open list).
 - Not tried on real things: that round on a long, full chat; Restart bringing real projects back (tested with stand-ins).
 - 21.5 done: Settings page and workflow share one file (D63, background pictures ask first); D64: a small demo to try when it is about how something works, a picture when it is about looks (rule lives in the workshop's `references` skill, 4b).
-- Phase 21 closed; first report entries in docs/report/topics/01-limits-and-cost.md (text only, `report` = short; page not built).
+- Phase 21 closed; first report entries in docs/report/topics/01-limits-and-cost.md (text only, `report` = short; page not built). His library now holds the usage meter, save-and-continue button, Settings page and Cost page ("Save all four").
 
 ## Next steps (strictly in order; step 1 is where the next session starts)
 Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan; the Phase 19 leftovers run ahead at his word (D57, D58).
@@ -23,7 +23,7 @@ Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan
 2. Then: Phase 17 leftovers, 16.4 / 14.7 tries (unpark record 20261116-193726-14-7), gates for Phases 18 and 20, README app section and screenshots, Phase 13, Phase 10 (security pass over ALL routes incl. upload, chat-image, chat-fork, chat-pin, chat-handoff-round, chat-answer-app, settings-set, /api/usage, /api/cost), Phase 4.
 
 ## Waiting on the owner
-- His word on the clean page; which of the usage meter, save-and-continue button, Settings page and Cost page to save to his personal library (asked 2026-12-24; save only what he names). The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
+- His word on the clean page. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
 - Choices: 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
 - Small: delete old test chats (the two practice chats of 2026-12-24 h-20261224-181422-s87b and h-20261224-181513-6eka; 579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 
