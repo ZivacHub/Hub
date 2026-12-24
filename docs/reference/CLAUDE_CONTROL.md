@@ -207,3 +207,9 @@ Step 21.1, research by a helper. Read-only, except three windowless `claude` run
 2. Also read `plan-usage-history.json` (U3) read-only: real numbers when it is fresh; always show its age ("as of 11:30") and treat anything older than 15 minutes as old.
 3. If neither gives fresh numbers: an estimate from the Hub's own count with the weighting above, calibrated from the app's history (U3) or from one percentage Ivan types in; labelled "estimate", and it needs the window start, taken from the last real reset time seen.
 4. Never use `claude -p "/usage"` (U1): when it is not handled locally it goes to the model.
+
+## Added 2026-12-24 (one chat, two places: D65)
+| # | What | Status |
+|---|---|---|
+| T38 | IDEA, NOT TESTED: an app chat that is open but resting is "freed" by ending its own program (never while it works or has something running in the background); then the T22 rule holds and `claude -p --resume <id>` writes into the same chat. | Seen read-only: the app itself starts such a chat's program with `--resume=<id>`, so it should continue from the saved file (T22 showed that for closed chats). |
+| T38b | Must be proven on a test chat: what the app does when that program ends (error text, or a quiet restart), whether its next message follows the Hub's one, what its window shows meanwhile, and chats with Remote Control on. | Bringing the old test chat back from the archive was blocked by auto mode on 2026-12-24; waits for Ivan's yes. |

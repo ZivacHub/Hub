@@ -408,3 +408,10 @@ Layout: the two sections below. When a decision is answered, move its block from
 **The owner said (2026-12-24):** "Also pictures, it can be like a demo view asw, depending on what are we doing, so pictures are fine but some things should be more then just a visual, so like a demo view."
 **Result (Claude's reading, confirmed by Ivan 2026-12-24: "Yes, that's it"):** when Claude shows an idea, it picks what fits: a still picture for looks (a character, a mood, a place), a small demo he can click or move for things that behave (a screen, a menu, an animation, a game move). Demos follow the same setting as background pictures (ask first / always / off).
 **Affects:** the workshop's `references` skill, `new-project`, `plan`; in the Hub only the words of the setting.
+
+## D65 — Typing in the Hub must continue the SAME chat, also one made in the Claude app   [goal decided 2026-12-24; the way is proposed, waits for a test]
+**Question:** How should the Hub continue a chat that is open in the Claude app: make a copy, or keep it as now?
+**The owner said (2026-12-24):** neither: "We need to make a way that we can just type in hub and its like we typed here, so we can continue in already made chats".
+**Result:** the goal is one chat, usable from both places; no copy. Closed app chats already allow it (D54, T22). For a chat that is open but resting, the way to test (T38): the Hub ends that chat's resting program, then writes into the same chat; the app picks it up again from the saved file. A working chat is never touched.
+**Proposed, not decided:** building it that way; only after the test passes on a practice chat.
+**Affects:** Phase 19 (19.15), D40, D46, D54, D57
