@@ -382,6 +382,7 @@ Layout: the two sections below. When a decision is answered, move its block from
 **Question:** In the Claude app each message has copy, fork, pin, resume, read. What does he want by "read"?
 **The owner said (2026-11-21), his own words:** "read, meaning we can use the claudes reader in hub, since that text/promts lives and operate in claude desktop, I think we can use claudes voice that reads".
 **My reading (not his decision yet):** he wants a speaker button on each reply that reads it aloud. The reader is a part of the Claude desktop app and has no way in from outside, so the Hub cannot call it. Proposal: a speaker button using the voice built into the Hub window (Windows voices, free, no download, works now); the Jarvis voice (Kokoro, the voice track in the Jarvis chat) can replace it later.
+**Found 2026-12-24 (test in a window like the Hub's):** the Hub window offers only ONE voice, the Croatian "Matej", so English replies are read by a Croatian voice. A better voice needs his choice.
 **Affects:** Phase 19 (19.9)
 
 ## D61 — New Phase 21 "Limits and cost" is added; the Hub may write only the settings file into a project   [decided 2026-11-23 and 2026-11-24]

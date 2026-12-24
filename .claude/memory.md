@@ -50,3 +50,12 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 ## 2026-12-24 - Practice chat for the 19.6 try-out set up
 - Started from the real Hub page (New chat form, Haiku, workflow skipped); the page opened the new chat by its id, so that 21.8 fix is now also seen with a real chat. The Hub window was hidden (closed with X); the launcher brought it back, still one app.
 - Limits: 5-hour 61, week 71 percent (over his 70 warning): small steps, no helpers.
+
+## 2026-12-24 - Chat page tested by Claude for Ivan (19.6 try-out), four faults fixed, test chats deleted
+- Ivan: "Can you test it I am not able to do it rn? but whatever that you test delete afterwards so it dosnt affect our other chats."
+- Works on a real Hub chat (Haiku): Enter = new line, Ctrl+Enter asks then sends, question ("Waiting for you"), pasted picture described correctly, pin and unpin, copy (remembers the chat), message menu. Right-click in a hidden window with the Hub's own Electron and menu code: Copy, Paste of text and of a picture.
+- Fixed (page files only, no restart): an empty badge covered the three dots (`.pt-dot[hidden]`); a sent message shows at once (0.3 s, was up to 15 s) and the page looks every 3 s while a Hub chat answers (reply seen after 6.6 s, was 14.6 s); good-news notes go away after 5 s; a copy opens by itself.
+- Checks: server 169 OK 0 FAIL, usage page 39, md 96, cost 12, chat list 96, app 83 and 66, no console errors.
+- Deleted (to the Recycle Bin, taken off the Hub's list): today's five test chats, their logs and the test picture. Not checked: real key presses in Ivan's own Hub window; no sound was heard.
+- Lesson: an element with `hidden` still shows when its class sets `display`; every such class needs its own `[hidden]` rule.
+- Cause of the wrong reading voice: Chromium in the Hub window lists only the Croatian Windows voice, not Zira.
