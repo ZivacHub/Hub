@@ -176,7 +176,9 @@ export function fmtBytes(n) {
   return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 }
 const KIND_LABEL = { image: "Picture", pdf: "PDF", text: "Text file" };
-const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+// Hidden at Ivan's word (D60, 2026-12-24) until a good English voice is chosen: the Hub window only gets a Croatian one. true brings the button back.
+const READ_ALOUD = false;
+const canSpeak = READ_ALOUD && typeof window !== "undefined" && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
 
 const commandCache = new Map();   // project name -> the command list, asked once per page load
 async function getJson(url) {

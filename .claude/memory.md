@@ -59,3 +59,6 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Deleted (to the Recycle Bin, taken off the Hub's list): today's five test chats, their logs and the test picture. Not checked: real key presses in Ivan's own Hub window; no sound was heard.
 - Lesson: an element with `hidden` still shows when its class sets `display`; every such class needs its own `[hidden]` rule.
 - Cause of the wrong reading voice: Chromium in the Hub window lists only the Croatian Windows voice, not Zira.
+
+## 2026-12-24 - Read-aloud button hidden (D60)
+- Ivan: "Yes, hide it". `READ_ALOUD = false` in public/chatview.js removes the speaker icon and the "Read aloud" line of the message menu; checked on sample data (0 speaker buttons, menu without the line, no console errors). The code stays for a later voice.
