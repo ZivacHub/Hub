@@ -2,7 +2,7 @@
 Git: main @ 09061eb "Handoff: 21.6 done, next = 21.5 proposal" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only the 21.5 proposal files (committed right after)
 
 ## Where we are in the plan
-Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Worked ahead at Ivan's word (D57, D58, D61): Phase 21 "Limits and cost" [~] is the active phase (gate passed 2026-11-24, his go "Go, whole phase", then "Small steps now"): 21.1 to 21.4, 21.6 and 21.7 done; left: 21.5 (proposal written, waits for his yes, D63) and milestone 21.8 with Ivan. Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (new 2026-12-23, wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
+Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Worked ahead at Ivan's word (D57, D58, D61): Phase 21 "Limits and cost" [~] is the active phase (gate passed 2026-11-24, his go "Go, whole phase", then "Small steps now"): 21.1 to 21.4, 21.6 and 21.7 done; left: 21.5 (decided, D63; to build) and milestone 21.8 with Ivan. Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (new 2026-12-23, wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
 (Copied from docs/plan/BOARD.md.)
 
 ## What we're building
@@ -15,7 +15,7 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 
 ## Next steps (strictly in order; step 1 is where the next session starts)
 Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan; Phase 21 runs ahead at his word (D61).
-1. 21.5: the proposal is written (docs/plan/phases/21-settings-proposal.md, D63 [proposed]) and was put to Ivan on 2026-12-24. On his yes: record it in D63 with his words (also pictures "always" or "ask first"), send Part 1 to the workshop chat (folder BUSNUS; it has unsaved v9 work in the same skill files, so never edit them from here), check its result, then build Part 2 in the Hub. Done when: a choice saved through the Hub is what `project-settings.mjs --get` prints in a throwaway project.
+1. 21.5: the proposal is DECIDED (docs/plan/phases/21-settings-proposal.md, D63, Ivan 2026-12-24: "Yes,but ask first.", so background pictures ask first). Not started yet. Send Part 1 to the workshop chat (folder BUSNUS; it has unsaved v9 work in the same skill files, so never edit them from here), check its result, then build Part 2 in the Hub. Done when: a choice saved through the Hub is what `project-settings.mjs --get` prints in a throwaway project.
    Read first: docs/plan/phases/21-settings-proposal.md, docs/plan/phases/21-settings.md
 2. 21.8 milestone with him, after he has restarted the Hub: he looks at the meter, Settings and Cost pages and tries "Save and continue in a new chat" on a real Hub chat.
 3. Phase 19 leftovers with Ivan: his word on the clean page, 19.6 try-out (write in a Hub work chat, rehearse "Hand off and pick up", attach a picture, pin, fork), 19.15 (how to continue an open app chat: a copy / a chat-to-chat message test / only the new-chat link; "open" was explained to him), D60 read-aloud voice (the app's voice is a cloud voice; this PC has Zira and Matej; he said "we will explore other options"), Remote Control "connected / wanted / off / unknown" from the live file's bridgeSessionId plus the app record, compared with him.
@@ -23,7 +23,7 @@ Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan
 
 ## Waiting on the owner
 - Quit and start the Hub once more by hand: loads the icon menu (16.6; after that Restart is in the menu) and the faster cost counting. Then his word on the clean page, the Settings page and the Cost page. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
-- Choices: D63 one settings file for Hub and workflow [proposed]; 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
+- Choices: D64 small demos to try next to pictures [proposed: confirm my reading]; 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
 - Small: delete old test chats (579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 
 ## Gotchas a fresh session would get wrong (max 8, only things still true)

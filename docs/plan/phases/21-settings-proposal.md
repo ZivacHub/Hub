@@ -1,6 +1,6 @@
 Read when: deciding or applying step 21.5 (the workflow follows the Hub's Settings page).
-# Step 21.5: make the Settings page count (PROPOSAL, nothing applied)
-Status: PROPOSED 2026-12-24, waits for Ivan's answer (docs/DECISIONS.md D63).
+# Step 21.5: make the Settings page count
+Status: DECIDED 2026-12-24, Ivan: "Yes,but ask first." (docs/DECISIONS.md D63). Part 1 goes to the workshop chat, Part 2 is built here.
 
 ## In plain words
 **What I found.** The workflow got its own settings file on 2026-11-25, one day after the Hub's Settings page was designed. Both hold the same two choices, but in different files, so nothing you set in the Hub reaches your chats.
@@ -18,7 +18,7 @@ Status: PROPOSED 2026-12-24, waits for Ivan's answer (docs/DECISIONS.md D63).
 **What Ivan would notice**
 - A choice on the Settings page counts in every chat of that project, from the next time a phase ends or pictures come up.
 - "After each phase" gets a fourth choice, "Summary with screenshots" (the workflow's `normal`).
-- Pictures: where nothing is set, chats start making them without asking, as he chose on 2026-11-24. Today they ask first. This lane also needs his Gemini sign-in, which is still open in the workshop.
+- Pictures: where nothing is set, chats ask first, as today (his answer 2026-12-24; it replaces "on by default" of D61). This lane also needs his Gemini sign-in, which is still open in the workshop.
 - "Only when I ask" and "Off" become real choices.
 
 **Limits.** The after-phase choice controls the report pages in `docs/report/`; on 2026-12-24 no project had that folder yet (only the template). The plain "what now works" message at the end of a phase is always shown, whatever is chosen.
@@ -34,7 +34,7 @@ The workshop has unsaved v9 work in `plan`, `delegate` and `handoff`, so only th
 | Which value counts | project file, then built-in | project file, then the owner's defaults, then built-in |
 | New commands | none | `--set-default <key> <value>`, `--unset <key>` (project goes back to the default) |
 
-The owner's defaults go under a new key `projectDefaults` in `~/.claude/busnus-config.json`, the file that already holds the usual work style. Built-in defaults stay `short` and `onRequest`, so nothing changes for anyone else who installs the workflow. For Ivan, `backgroundPictures` is saved as `always` (D61).
+The owner's defaults go under a new key `projectDefaults` in `~/.claude/busnus-config.json`, the file that already holds the usual work style. Built-in defaults stay `short` and `onRequest`: that is also what Ivan chose, so no default has to be saved for him.
 
 ### 1b. `plan` skill, section E (phase close)
 Before:
