@@ -2,7 +2,7 @@
 Git: main @ a506c24 "21.5: the Hub's Settings page and the workflow share one settings file" · pushed: yes (repo ZivacHub/Hub is PUBLIC, D21) · uncommitted: only this handoff (committed right after)
 
 ## Where we are in the plan
-Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Worked ahead at Ivan's word (D57, D58, D61): Phase 21 "Limits and cost" [~] is the active phase (gate passed 2026-11-24, his go "Go, whole phase", then "Small steps now"): 21.1 to 21.7 done; left: milestone 21.8 with Ivan. Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (new 2026-12-23, wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
+Phase 11 of 25 is still the first unfinished phase on the board (11.5 and 11.6 need Ivan). Worked ahead at Ivan's word (D57, D58, D61): Phase 21 "Limits and cost" [~] is the active phase (gate passed 2026-11-24, his go "Go, whole phase", then "Small steps now"): 21.1 to 21.8 done; left: his word to close the phase. Phase 19 [~] 12/15 (19.6 try-out, 19.9 read-aloud voice D60, 19.15 open app chats wait for Ivan). Phase 17 [~], Phase 16 5/6, Phase 14 10/11 (leftover tries). Phases 18, 20 and (new 2026-12-23, wait for the workshop data) 22, 23, 24 PROPOSED, no gate. Open as before: Phase 13, Phase 10, Phase 4.
 (Copied from docs/plan/BOARD.md.)
 
 ## What we're building
@@ -11,20 +11,21 @@ A local dashboard of all BUSNUS projects in its own Windows program (`Start Hub 
 ## Last session (2026-12-23 to 12-24)
 - 21.2 done (Ivan: "it shows good"; the old Anthropic key is out of his Windows settings, D62), 21.3 done ("Save and continue in a new chat"), Phases 22 to 24 proposed.
 - 16.6 done: icon menu with Restart and Quit icons on top. 21.6 done: cost page and the links (closes 21.4 too); totals equal the token report. Built by the manager, no helpers.
-- Not tried on real things: a hand-off round near a limit (21.8), Restart bringing real projects back (tested with stand-ins).
+- 21.8 done: Settings and Cost pages approved ("Looks good"); first REAL "Save and continue in a new chat" round on a practice chat ("Try it now") worked; two page faults found and fixed (project.js opens the new chat; readChats asks for the Hub's chats after the slow open list).
+- Not tried on real things: that round on a long, full chat; Restart bringing real projects back (tested with stand-ins).
 - 21.5 done: Settings page and workflow share one file (D63, background pictures ask first); D64: a small demo to try when it is about how something works, a picture when it is about looks (rule lives in the workshop's `references` skill, 4b).
 
 ## Next steps (strictly in order; step 1 is where the next session starts)
 Board order says 11.5 (start with the PC) first, but 11.5 and 11.6 wait for Ivan; Phase 21 runs ahead at his word (D61).
-1. 21.8 milestone with him, the Hub was restarted 2026-12-24 15:15 by Claude at his word: the meter, Settings and Cost pages are approved ("Looks good", 2026-12-24). Left: one real round of "Save and continue in a new chat" (never run with a real chat; the self-test uses pretend ones); he was asked whether Claude may do it on a practice chat it makes itself.
+1. Phase 21 close: 21.8 is done, he was asked whether to close the phase. On his yes: tick the phase on the board, short report entry (`report` = short), then step 2.
    Read first: docs/plan/phases/21-limits-and-cost.md, docs/plan/phases/21-settings.md
 2. Phase 19 leftovers with Ivan: his word on the clean page, 19.6 try-out (write in a Hub work chat, rehearse "Hand off and pick up", attach a picture, pin, fork), 19.15 (how to continue an open app chat: a copy / a chat-to-chat message test / only the new-chat link; "open" was explained to him), D60 read-aloud voice (the app's voice is a cloud voice; this PC has Zira and Matej; he said "we will explore other options"), Remote Control "connected / wanted / off / unknown" from the live file's bridgeSessionId plus the app record, compared with him.
 3. Then: Phase 17 leftovers, 16.4 / 14.7 tries (unpark record 20261116-193726-14-7), gates for Phases 18 and 20, README app section and screenshots, Phase 13, Phase 10 (security pass over ALL routes incl. upload, chat-image, chat-fork, chat-pin, chat-handoff-round, chat-answer-app, settings-set, /api/usage, /api/cost), Phase 4.
 
 ## Waiting on the owner
-- His word on the clean page; his yes for the real try of "Save and continue in a new chat". The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
+- His word on the clean page; his word to close Phase 21. The three dots in his icon menu drawing: what should they do? Optional: delete the old Anthropic key in his online account.
 - Choices: 19.15 open app chats; D60 read-aloud voice [proposed]; D15 nicknames [proposed].
-- Small: delete old test chats (579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
+- Small: delete old test chats (the two practice chats of 2026-12-24 h-20261224-181422-s87b and h-20261224-181513-6eka; 579ca1e9-1cf0-4059-8c99-62f2ff44e3fd; local_4fda14bc-b4b3-405e-b96b-c68457079ff4 archived in the app; the 11 attachment-test chats listed in docs/reference/CLAUDE_CONTROL.md; fcff06b7... and c4ff9b4d... from the failed /usage runs) and Electron's 152 MB cache; LICENSE line (D22), first-run audit and template sync v3 to v7 (neither applied), JarvisTrial leftovers (about 1.4 GB), 13.6 playing League, Win+Shift+S answer.
 
 ## Gotchas a fresh session would get wrong (max 8, only things still true)
 - LIMITS: Ivan is on the Pro plan; one Sonnet helper of about 130k tokens moved the weekly limit by about 8 points. Check get_usage before and after every helper; pause at his 70 percent warning unless he says go; never let work reach 90.

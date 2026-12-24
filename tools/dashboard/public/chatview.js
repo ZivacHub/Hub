@@ -459,7 +459,7 @@ export function createChatView(deps) {
     const kids = [h("h4", { class: "cv-round-title" }, title), h("ol", { class: "cv-steps" }, list)];
     if (r.state === "done") {
       const nm = r.result && r.result.newName ? r.result.newName : "a new chat";
-      kids.push(h("p", { class: "cv-round-end ok" }, `Done: a new chat started: ${nm} (it is now your latest chat)`));
+      kids.push(h("p", { class: "cv-round-end ok" }, `Done: a new chat started: ${nm}`));
     } else if (r.state === "failed" || r.state === "lost") {
       kids.push(h("p", { class: "cv-round-end bad" }, r.error || "The hand-off did not finish."));
       if (r.next) kids.push(h("p", { class: "cv-round-next" }, r.next));
@@ -506,7 +506,7 @@ export function createChatView(deps) {
   function finished(chatId, r) {
     if (r.state === "done") {
       const nm = r.result && r.result.newName ? r.result.newName : "a new chat";
-      setNote(`Done: a new chat started: ${nm} (it is now your latest chat)`);
+      setNote(`Done: a new chat started: ${nm}`);
       if (deps.onRoundDone) deps.onRoundDone(r);
     } else setNote(r.error || "The hand-off did not finish.", true);
     if (deps.onChanged) deps.onChanged();

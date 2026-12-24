@@ -255,13 +255,18 @@ export function appLinkForSession(cliSessionId, baseDir) {
   } catch { return null; }
 }
 
-export async function readChats({ hubChats = [], redact = (s) => String(s ?? ""), root = DEFAULT_ROOT, maxWorking } = {}) {
+/** hubChats: the engine's list, or a function that gives it. Callers pass a FUNCTION: it is asked after the slow list of open chats (seconds), so a Hub chat
+ *  that started meanwhile is known as a Hub chat and does not show up as a strange terminal chat (seen in the first real hand-off round, 2026-12-24).
+ *  openList: a ready list instead of the real one (self-test only). */
+export async function readChats({ hubChats = [], redact = (s) => String(s ?? ""), root = DEFAULT_ROOT, maxWorking, openList } = {}) {
   try {
-    if (!slowCache || Date.now() - slowCache.at >= 8000) {
+    if (openList) slowCache = { at: 0, open: await openList(), openListOk: true, appRecords: [] };
+    else if (!slowCache || Date.now() - slowCache.at >= 8000) {
       const open = await readOpenList();
       slowCache = { at: Date.now(), open: open || [], openListOk: open !== null, appRecords: readAppRecords() };
     }
-    const hubs = Array.isArray(hubChats) ? hubChats : [];
+    const got = typeof hubChats === "function" ? hubChats() : hubChats;
+    const hubs = Array.isArray(got) ? got : [];
     const states = {};
     const look = (sid, cwd) => {
       try {
@@ -469,6 +474,9 @@ async function selftest() {
 
   // real check
   let r = null, err = "";
+  const starting = []; // a Hub chat that starts while the open list is being read (hand-off round, 21.8)
+  const race = await readChats({ root: ROOT, hubChats: () => starting, openList: async () => { starting.push(hub({ state: "working", sessionId: "dddddddd-1", project: "Alpha" })); return [ent({ sessionId: "dddddddd-1", name: "alpha-f7" })]; } });
+  check("a Hub chat that starts during the reading is listed once, as a Hub chat", all(race).length === 1 && all(race)[0].kind === "hub", JSON.stringify(all(race).map((c) => c.kind + " " + c.name)));
   try { r = await readChats({ hubChats: [], redact: (s) => String(s ?? "") }); } catch (e) { err = String(e && e.message); }
   const shapeOk = r && typeof r.generatedAt === "string" && typeof r.max === "number" && typeof r.working === "number" && typeof r.openListOk === "boolean" && Array.isArray(r.projects)
     && r.projects.every((p) => typeof p.project === "string" && Array.isArray(p.chats) && p.chats.every((c) => ["hub", "app", "terminal"].includes(c.kind) && ["working", "idle", "waiting", "failed", "stopped", "closed"].includes(c.state) && typeof c.needsYou === "boolean" && typeof c.canAnswer === "boolean" && Array.isArray(c.refused)));

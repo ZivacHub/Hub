@@ -82,8 +82,8 @@ One line per step in `logs/hub_actions.log` through the server's `log(action, id
 - Page: the "Hand off and pick up" button (from about 60 percent, never pressed for him) shows the step lines while running, then the new chat (it becomes the latest chat on the project page), or the error and the `next` line.
 
 ## Not verified yet
-- No real run: the self-test uses a pretend chat engine, a pretend clock and a pretend handoff.md. The real round is run later with Ivan watching (a real `/handoff` and `/pickup` in a real project).
-- How long a real `/handoff` takes (the 10-minute limit is a guess), and whether a real `/handoff` could leave handoff.md unchanged on purpose (for example nothing new to save): then the round stops, which is the safe side.
+- First real round 2026-12-24 (practice chat in the Hub project, Sonnet, almost empty chat): all 6 steps ok, `/handoff` took 18 s, `/pickup` 15 s, a practice word came through. The self-test itself stays on pretend chats.
+- How long a real `/handoff` takes in a FULL chat (the 10-minute limit is a guess), and whether a real `/handoff` could leave handoff.md unchanged on purpose (for example nothing new to save): then the round stops, which is the safe side.
 - A Hub restart in the middle of a round loses the round's status (the chat itself is not affected).
 
 ## Wiring (done in tools/dashboard/server.mjs)

@@ -119,8 +119,8 @@ async function projectApiRaw(rawName) {
   const cards = real.projects().projects;
   const name = projectPageLib.resolveName(rawName, cards.map((p) => p.name));
   if (!name) return notFound;
-  const hub = chats.list();
-  const cl = await chatlist.readChats({ hubChats: hub, redact: real.redact });
+  let hub = chats.list();
+  const cl = await chatlist.readChats({ hubChats: () => (hub = chats.list()), redact: real.redact });
   const root = await projectPageLib.projectRoot(name, { known: cards.map((p) => p.name) });
   const body = await projectPageLib.buildProjectPage({ name, card: cards.find((p) => p.name === name), root, chatGroup: cl.projects.find((p) => String(p.project).toLowerCase() === name.toLowerCase()), hubChats: hub, redact: real.redact });
   return { status: 200, body };
@@ -151,8 +151,8 @@ const chatLogSample = DEMO ? JSON.parse(readFileSync(join(HERE, "demo", "chat-lo
 async function chatLogApi(sp) {
   const q = { id: sp.get("id"), before: sp.get("before"), limit: sp.get("limit") };
   if (DEMO) return chatLogLib.demoChatLog({ ...q, demoJson: chatLogSample, chatList: demoChats() });
-  const hub = chats.list();
-  const cl = await chatlist.readChats({ hubChats: hub, redact: real.redact });
+  let hub = chats.list();
+  const cl = await chatlist.readChats({ hubChats: () => (hub = chats.list()), redact: real.redact });
   return chatLogLib.readChatLog({ ...q, chatList: cl, hubChats: hub, appRecords: chatlist.readAppRecords(), redact: real.redact });
 }
 
@@ -256,7 +256,7 @@ async function costApi(sp) {
 
 const api = {
   "/api/settings": () => settingsHooks.store.getAll(),
-  "/api/chats": () => (DEMO ? demoChats() : chatlist.readChats({ hubChats: chats.list(), redact: real.redact })),
+  "/api/chats": () => (DEMO ? demoChats() : chatlist.readChats({ hubChats: () => chats.list(), redact: real.redact })),
   "/api/projects": () => (DEMO ? demoProjects() : real.projects()),
   "/api/decisions": () => (DEMO ? { generatedAt: new Date().toISOString(), decisions: sample.decisions } : real.decisions()),
   "/api/answers": () => (DEMO ? { generatedAt: new Date().toISOString(), answers: sample.answers.map((a) => ({ ...a, at: ago(a.agoMinutes) })) } : real.answers()),
@@ -516,8 +516,8 @@ function pinAction(body) {
 // --- GET /api/chat-image?id=<chat id>&m=<n>&b=<n>: one picture out of a saved chat. The file is found like /api/chat-log finds it; no path from the query ---
 const imageHooks = {
   resolveFile: async (id) => {
-    const hub = chats.list();
-    const cl = await chatlist.readChats({ hubChats: hub, redact: real.redact });
+    let hub = chats.list();
+    const cl = await chatlist.readChats({ hubChats: () => (hub = chats.list()), redact: real.redact });
     return chatLogLib.resolveChatFile(id, { chatList: cl, hubChats: hub, appRecords: chatlist.readAppRecords() });
   },
   read: readChatImage,

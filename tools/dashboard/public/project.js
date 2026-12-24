@@ -80,7 +80,8 @@ async function getToken(fresh = false) { if (fresh) session = null; await ensure
 const cv = createChatView({
   h, ago, send, appIdOf, setNote, getToken, projectName: () => ((data && data.project) || { name: NAME }).name,
   onChanged: () => load(),
-  onRoundDone: () => { viewId = null; },   // the new chat is now the latest chat
+  // go on in the new chat (another chat may be more active, so "the latest" is not always it); someone who chose another chat meanwhile stays there
+  onRoundDone: (r) => { const x = (r && r.result) || {}; const cur = chatInView(); if (!cur || !x.oldId || cur.id === x.oldId) viewId = x.newId || null; },
   openChats: (opener) => openDrawer("chats", opener),
 });
 
@@ -371,10 +372,10 @@ document.addEventListener("click", async (e) => {
     try { r = await send(body); } catch { r = { ok: false, error: "The Hub did not answer." }; }
     if (r.ok) {
       setNote(r.message || "Done.");
-      newForm = null; viewId = null;
+      newForm = null; viewId = typeof r.id === "string" ? r.id : null;   // open the chat that was just started (until the Hub lists it: the latest one)
       closeDrawer();
       await load();
-      // the new chat becomes the latest chat as soon as the Hub lists it
+      // the new chat opens as soon as the Hub lists it
       setTimeout(() => load(), 3000); setTimeout(() => load(), 8000);
     } else { setNote(r.error || "That did not work.", true); renderDrawer(); }
     return;

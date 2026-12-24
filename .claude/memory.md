@@ -36,3 +36,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 
 ## 2026-12-24 - Settings and Cost pages approved
 - Ivan: "Looks good" (asked: "Do the Settings and Cost pages look right to you?"). 21.8 is in progress; only the real try of "Save and continue in a new chat" is left.
+
+## 2026-12-24 - 21.8 done: first real "Save and continue in a new chat" round, two faults fixed
+- What: practice chat in the Hub project (Sonnet), pressed on the real page at 5-hour 77 percent; 6 steps ok, /handoff 18 s, /pickup 15 s, the practice word came through, nothing committed by the practice chats; their notes were taken out of the handoff again. 5-hour went 77 to 80 with other chats working too.
+- Fixed: public/project.js opens the new chat by its id (also after the New chat form), lib/chatlist.mjs readChats takes a function for the Hub's chats, server.mjs passes it.
+- Lesson: "newest chat" is not "the chat just started" when another chat of the project is busy; follow the id. Cause of the strange chat name: the Hub's own list was read before the open list, which takes seconds; read the fast list last.
