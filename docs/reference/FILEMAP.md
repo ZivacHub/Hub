@@ -54,7 +54,8 @@ tools/dashboard/lib/pauses.mjs (205 lines): Game mode, step 13.3 (D37): while a 
 tools/dashboard/lib/pins.mjs (114 lines): Pinned chats, kept by the Hub itself (the Claude app's own pin cannot be changed from o...
 tools/dashboard/lib/projectpage.mjs (287 lines): Project page feed (Phase 17, step 17.4, read side). READ-ONLY: only reads files, never...
 tools/dashboard/lib/running.mjs (49 lines): "Running now" (plan step 12.1): one list of what is working, built from three sources....
-tools/dashboard/lib/settings.mjs (297 lines): Hub settings (step 21.4): what the BUSNUS workflow should do "on the go", changeable pe...
+tools/dashboard/lib/settings-workflow-selftest.mjs (40 lines): Hub and workflow together (step 21.5): what the Hub saves is what the workflow's own sc...
+tools/dashboard/lib/settings.mjs (325 lines): Hub settings (steps 21.4 and 21.5): what the BUSNUS workflow should do "on the go", cha...
 tools/dashboard/lib/throttle.mjs (233 lines): Game-mode slow-down engine (plan step 13.2; D30, D31, D36). While a game runs, the prog...
 tools/dashboard/lib/uploads.mjs (289 lines): Upload store (plan Phase 19, step 19.10). Keeps the files Ivan attaches to a Hub chat m...
 tools/dashboard/lib/usage.mjs (774 lines): Usage meter feed (Phase 21, step 21.2). READ-ONLY: it reads files and asks one windowle...
@@ -76,7 +77,7 @@ tools/dashboard/public/md.js (392 lines): Small, safe markdown renderer for Clau
 tools/dashboard/public/project.css (140 lines): Project page (step 17.4; clean-up redesign 2026-11): the chat is the page. On top of st...
 tools/dashboard/public/project.html (50 lines): Hub · Project
 tools/dashboard/public/project.js (441 lines): Hub project page (step 17.4, chat workspace from Phase 19, clean-up redesign 2026-11)....
-tools/dashboard/public/settings.css (87 lines): Settings screen (step 21.4). On top of style.css: same tokens.
+tools/dashboard/public/settings.css (88 lines): Settings screen (step 21.4). On top of style.css: same tokens.
 tools/dashboard/public/settings.html (38 lines): Hub · Settings
 tools/dashboard/public/settings.js (194 lines): Hub Settings screen. Reads GET /api/settings; a change sends one guarded POST /api/acti...
 tools/dashboard/public/style.css (350 lines): Hub dashboard. Operate surface: calm, dense enough to scan, one accent. Light is the de...
@@ -84,7 +85,7 @@ tools/dashboard/public/theme.js (5 lines): Runs before the page paints so there 
 tools/dashboard/public/usage-selftest.mjs (93 lines): Self-test of the usage meter's pure formatting (step 21.2). Plain Node, no browser: nod...
 tools/dashboard/public/usage.css (81 lines): Usage meter in the top bar (step 21.2). On top of style.css: same colour tokens (--warn...
 tools/dashboard/public/usage.js (360 lines): Usage meter in the top bar (Phase 21, step 21.2, page side). Read-only: one GET /api/us...
-tools/dashboard/server.mjs (1158 lines): Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the...
+tools/dashboard/server.mjs (1162 lines): Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the...
 tools/hub_status/server.mjs (101 lines): Hub status helper for Jarvis (plan Phase 2): a tiny MCP server (stdio, no dependencies)...
 tools/hub_status/status.mjs (114 lines): Hub status reader (plan step 2.1 + 2.5): what every BUSNUS project looks like, from its...
 tools/jarvis_trial/gemini_relay.py (348 lines): Local relay between the isair/jarvis trial and Gemini's OpenAI-compatible endpoint (D12...
@@ -798,16 +799,28 @@ export function workCount(items)
 ```
 <!-- sha1:c1ac6359eaa9 -->
 
-## tools/dashboard/lib/settings.mjs (297 lines)
+## tools/dashboard/lib/settings-workflow-selftest.mjs (40 lines)
 ```
-Hub settings (step 21.4): what the BUSNUS workflow should do "on the go", changeable per project.
-export const FILE_VERSION
+Hub and workflow together (step 21.5): what the Hub saves is what the workflow's own script reads, and the other way round.
+uses: ./settings.mjs
+fn run(...a)
+fn hub(id)
+fn ok(name, cond, note)
+fn step(name, fn)
+```
+<!-- sha1:8e063caf3b7b -->
+
+## tools/dashboard/lib/settings.mjs (325 lines)
+```
+Hub settings (steps 21.4 and 21.5): what the BUSNUS workflow should do "on the go", changeable per project.
 export const PROJECT_FILE
+export const DEFAULTS_KEY
 export const DEFINITIONS
 fn isObj(o)
+export function workflowSaver({...})
 export function makeSettings({...})
 ```
-<!-- sha1:997ec19d5026 -->
+<!-- sha1:2579a2bed795 -->
 
 ## tools/dashboard/lib/throttle.mjs (233 lines)
 ```
@@ -1168,13 +1181,13 @@ function paintToggle()
 ```
 <!-- sha1:fcad199dc2f1 -->
 
-## tools/dashboard/public/settings.css (87 lines)
+## tools/dashboard/public/settings.css (88 lines)
 ```
 Settings screen (step 21.4). On top of style.css: same tokens.
 vars: --bad, --bad-bg
-63 rules, 2 media queries
+64 rules, 2 media queries
 ```
-<!-- sha1:2fa7bd179ac1 -->
+<!-- sha1:77344329274f -->
 
 ## tools/dashboard/public/settings.html (38 lines)
 ```
@@ -1274,7 +1287,7 @@ function mount(slot)
 ```
 <!-- sha1:93855d148a0a -->
 
-## tools/dashboard/server.mjs (1158 lines)
+## tools/dashboard/server.mjs (1162 lines)
 ```
 Hub dashboard server. Plain Node, no dependencies, this PC only. GET shows things; the one POST route (/api/action) can only
 uses: ./lib/running.mjs, ./lib/cpu.mjs, ./lib/done.mjs, ./lib/game.mjs, ./lib/throttle.mjs, ./lib/pauses.mjs, ./lib/appanswer.mjs, ./lib/handoffround.mjs, ./lib/pins.mjs, ./lib/chatimage.mjs
@@ -1317,7 +1330,7 @@ function demoImage(id, m, b, demoJson)
 async function chatAction(body)
 async function handleAction(req, send)
 ```
-<!-- sha1:7d0fe44684dc -->
+<!-- sha1:2759d7639d0b -->
 
 ## tools/hub_status/server.mjs (101 lines)
 ```

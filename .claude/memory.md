@@ -24,3 +24,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 ## 2026-12-24 - 21.5 proposal written (nothing applied)
 - What: docs/plan/phases/21-settings-proposal.md, D63 [proposed]. Finding: the workflow has had its own settings file since 2026-11-25, so the Hub's Settings page reaches no chat; proposal = one file, the workflow's. All five quoted "before" lines checked: each is in the real skill file exactly once.
 - Lesson: before designing a file the workflow should read, search ~/.claude/hooks and skills for one that already exists.
+
+## 2026-12-24 - 21.5 done: one settings file for the Hub and the workflow (D63), demos next to pictures (D64)
+- What: lib/settings.mjs (flat .claude/busnus-settings.json, defaults in ~/.claude/busnus-config.json through project-settings.mjs --set-default), workflowSaver, new lib/settings-workflow-selftest.mjs, server wiring, sample data, settings.css, contract 21-settings.md. Workflow half done by the workshop chat on Ivan's yes, sent as a message with his words; its unsaved files are its own to commit.
+- Checks: 17 + 32 + 169 OK, workshop settings suite 47/47.
+- Lesson: a value written by a template into every project hides the owner's defaults; leave such keys out of templates.

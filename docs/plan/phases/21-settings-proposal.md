@@ -1,6 +1,6 @@
 Read when: deciding or applying step 21.5 (the workflow follows the Hub's Settings page).
 # Step 21.5: make the Settings page count
-Status: DECIDED 2026-12-24, Ivan: "Yes,but ask first." (docs/DECISIONS.md D63). Part 1 goes to the workshop chat, Part 2 is built here.
+Status: DECIDED 2026-12-24, Ivan: "Yes,but ask first." (docs/DECISIONS.md D63). APPLIED the same day: Part 1 by the workshop chat, Part 2 here. How it works now: 21-settings.md.
 
 ## In plain words
 **What I found.** The workflow got its own settings file on 2026-11-25, one day after the Hub's Settings page was designed. Both hold the same two choices, but in different files, so nothing you set in the Hub reaches your chats.

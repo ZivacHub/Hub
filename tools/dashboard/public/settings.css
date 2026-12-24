@@ -54,6 +54,7 @@
 .prow + .prow { border-top: 1px solid var(--line); }
 .prow-name { font-weight: 600; font-size: 0.9375rem; }
 .prow-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.prow .seg-face { padding: 8px 10px; font-size: 0.875rem; }
 .mark { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in oklch, var(--accent) 35%, transparent); white-space: nowrap; }
 .mark::before { content: ""; width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); }
 .pcard-head .mark { font-size: 0.8125rem; }
