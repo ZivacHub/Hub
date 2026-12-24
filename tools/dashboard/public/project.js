@@ -42,6 +42,7 @@ function rememberModel(m) { try { localStorage.setItem("hub-chat-model", m); } c
 
 let data = null;
 let session = null;
+let nextId = null;                 // a copy that was just made: opens as soon as the Hub lists it
 let viewId = null;                 // a chat chosen in the drawer; null = the latest chat
 let newForm = null;                // { text, model, remoteControl, skipWorkflow } while the New chat form is open
 let openDecs = new Set();          // decisions folded open in the drawer, kept across the 30 s refresh
@@ -50,7 +51,14 @@ let drawer = null;                 // { kind: "chats" | "decs" | "next" | "new",
 let chatQuery = "";                // the search words in the All chats drawer
 let updatedText = "";
 
-function setNote(text, bad = false) { const n = $("note"); n.textContent = text; n.hidden = !text; n.className = "note" + (bad ? " bad" : ""); }
+// good news goes away by itself (it lies over the page); a problem, or something still running ("…"), stays until the next note
+const NOTE_MS = 5000;
+let noteTimer = null;
+function setNote(text, bad = false) {
+  const n = $("note"); n.textContent = text; n.hidden = !text; n.className = "note" + (bad ? " bad" : "");
+  clearTimeout(noteTimer); noteTimer = null;
+  if (text && !bad && !text.endsWith("…")) noteTimer = setTimeout(() => { n.textContent = ""; n.hidden = true; }, NOTE_MS);
+}
 
 async function ensureSession() {
   if (session) return session;
@@ -82,6 +90,8 @@ const cv = createChatView({
   onChanged: () => load(),
   // go on in the new chat (another chat may be more active, so "the latest" is not always it); someone who chose another chat meanwhile stays there
   onRoundDone: (r) => { const x = (r && r.result) || {}; const cur = chatInView(); if (!cur || !x.oldId || cur.id === x.oldId) viewId = x.newId || null; },
+  // a copy opens itself, unless another chat was chosen meanwhile
+  onForked: (oldId, newId) => { const cur = chatInView(); if (cur && cur.id === oldId) { viewId = oldId; nextId = newId; } },
   openChats: (opener) => openDrawer("chats", opener),
 });
 
@@ -91,6 +101,7 @@ function latestOf(chats) { return chats.reduce((best, c) => (!best || msOf(c) > 
 function chatInView() {
   const chats = (data && data.chats) || [];
   if (!chats.length) return null;
+  if (nextId && chats.some((c) => c.id === nextId)) { viewId = nextId; nextId = null; }
   return (viewId && chats.find((c) => c.id === viewId)) || latestOf(chats);
 }
 // pinned chats first, then the newest
@@ -340,7 +351,7 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const act = b.dataset.act, id = b.dataset.id;
   if (act === "dr-close") { closeDrawer(); return; }
-  if (act === "open") { viewId = id; closeDrawer(false); render(); cv.focusHeading(); return; }
+  if (act === "open") { viewId = id; nextId = null; closeDrawer(false); render(); cv.focusHeading(); return; }
   if (act === "nc-open") { startNewChat(drawer ? drawer.opener : $("pt-more")); return; }
   if (act === "nc-close") { closeDrawer(); return; }
   if (act === "nc-ask") {

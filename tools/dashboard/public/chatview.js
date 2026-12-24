@@ -9,6 +9,7 @@ import { renderMarkdown } from "./md.js";
 import { onUsage, handoffView } from "./usage.js";
 
 const ANSWER_MAX = 4000;
+const POLL_HUB_MS = 3_000;          // a Hub chat that is answering: its reply should show up quickly (small files, about 0.1 s per look)
 const POLL_WORKING_MS = 15_000;
 const POLL_IDLE_MS = 30_000;
 const ROUND_POLL_MS = 3_000;
@@ -202,6 +203,7 @@ export function createChatView(deps) {
     stick: true, top: 0, openTools: new Set(), sig: "", outputsAll: false,
     ask: null, sending: false, roundMsg: "",
     timer: null, timerMs: 0, fetching: false, sideOpen: null,
+    echo: null,   // { text, names, after }: the message just sent, shown at once until the saved chat file has it
   };
 
   // ---------- the fixed frame ----------
@@ -544,6 +546,7 @@ export function createChatView(deps) {
     } else {
       for (const g of groups(st.messages)) kids.push(g.role === "user" ? userMsg(g.msgs[0]) : claudeMsg(g));
     }
+    if (st.echo) kids.push(echoMsg(st.echo));
     thread.replaceChildren(...kids);
     drawPinRows(); paintSpeak();
     if (opts.anchorOlder) scroll.scrollTop = prevTop + (scroll.scrollHeight - prevH);
@@ -642,6 +645,12 @@ export function createChatView(deps) {
     flush();
     if (!parts.length) parts.push(h("div", { class: "cv-bubble" }, "(empty)"));
     return h("article", { class: "cv-msg cv-u", "data-mi": String(m.i), tabindex: "-1", "aria-label": "You" }, ...parts, actRow([m]));
+  }
+  function echoMsg(e) {
+    return h("article", { class: "cv-msg cv-u cv-echo", "aria-label": "You" },
+      e.names.length ? h("p", { class: "cv-time" }, e.names.join(", ")) : null,
+      e.text ? h("div", { class: "cv-bubble" + (/^\/[\w:-]+/.test(e.text) && !e.text.includes("\n") ? " cmd" : "") }, e.text) : null,
+      h("p", { class: "cv-time" }, "Sent"));
   }
   function claudeMsg(g) {
     const body = h("div", { class: "cv-body" });
@@ -747,7 +756,7 @@ export function createChatView(deps) {
     let n = 0;
     for (const m of st.messages) for (const b of m.blocks || []) n += (b.text ? b.text.length : 0) + (b.output ? b.output.length : 0) + (b.status ? b.status.length : 0) + 1;
     const f = st.messages[0], l = st.messages[st.messages.length - 1];
-    return [st.id, st.messages.length, f ? f.i : "", l ? l.i : "", n, st.loading, st.error, st.olderBusy, st.olderErr, st.savedOk, st.meta && st.meta.olderPartCut].join("|");
+    return [st.id, st.messages.length, f ? f.i : "", l ? l.i : "", n, st.loading, st.error, st.olderBusy, st.olderErr, st.savedOk, st.meta && st.meta.olderPartCut, st.echo ? st.echo.after : ""].join("|");
   }
 
   // ---------- fetching ----------
@@ -758,6 +767,7 @@ export function createChatView(deps) {
   }
   function takeLog(j) {
     if (Array.isArray(j.messages)) merge(j.messages);
+    if (st.echo && st.messages.some((m) => m.role === "user" && m.i > st.echo.after)) st.echo = null;
     st.total = j.messagesTotal ?? st.total;
     if (j.context) st.context = j.context;
     if (j.meta) { st.meta = j.meta; st.savedOk = j.meta.savedFileFound !== false; }
@@ -803,13 +813,17 @@ export function createChatView(deps) {
 
   function schedule() {
     if (!st.visible || !st.id) { clearTimeout(st.timer); st.timer = null; st.timerMs = 0; return; }
-    const ms = st.chat && st.chat.state === "working" ? POLL_WORKING_MS : POLL_IDLE_MS;
+    const working = !!st.chat && st.chat.state === "working";
+    const ms = working ? (isHub() ? POLL_HUB_MS : POLL_WORKING_MS) : POLL_IDLE_MS;
     if (st.timer && st.timerMs === ms) return;
     clearTimeout(st.timer);
     st.timerMs = ms;
     st.timer = setTimeout(async () => {
       st.timer = null; st.timerMs = 0;
-      if (!document.hidden && st.visible) await refresh();
+      if (!document.hidden && st.visible) {
+        await refresh();
+        if (ms === POLL_HUB_MS && deps.onChanged) await deps.onChanged();   // is it still answering? (show() looks once more when that changes)
+      }
       schedule();
     }, ms);
   }
@@ -1283,7 +1297,7 @@ export function createChatView(deps) {
       const body = { action: "chat-answer", id: st.id, text };
       if (n) body.attachments = done.map((x) => x.uploadId);
       a = { where: "composer", text: !n ? "Send this to the chat?" : text ? `Send this and ${files} to the chat?` : `Send ${files} to the chat?`,
-        extra: (n ? `Attached: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}. ` : "") + SAFE, body, payload: text };
+        extra: (n ? `Attached: ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}. ` : "") + SAFE, body, names, payload: text };
     }
     else if (kind === "fork") {
       if (!forkable()) return;
@@ -1348,6 +1362,7 @@ export function createChatView(deps) {
         setNote(`Copy started: ${nm}`);
       } else setNote(r.error || "The copy did not start.", true);
       drawComposer(); drawContext(); drawHead(); drawSide();
+      if (r.ok && deps.onForked && typeof r.id === "string") deps.onForked(id, r.id);   // go on in the copy, as soon as the Hub lists it
       if (r.ok && deps.onChanged) {
         await deps.onChanged();
         // the copy needs a few seconds to get its own chat: look again, so it shows up in All chats (and as the latest chat when it is the newest)
@@ -1375,6 +1390,11 @@ export function createChatView(deps) {
       } else { results.set(id, { ok: false, text: r.error || "That did not work." }); setNote(r.error || "That did not work.", true); }
     } else if (r.ok) {
       setNote(r.message || (a.kind === "stop" ? "Stopped." : "Sent."));
+      if (a.body.action === "chat-answer" && st.id === id) {
+        const last = st.messages[st.messages.length - 1];
+        st.echo = { text: a.body.text || "", names: a.names || [], after: last ? last.i : -1 };
+        st.sig = signature(); withFocus(() => drawThread({ force: true }));
+      }
       if (a.kind === "send") {
         drafts.delete(id); if (st.id === id) ta.value = "";
         // the files that went out are cleared; any that were still uploading or had failed stay on their chips
@@ -1537,7 +1557,7 @@ export function createChatView(deps) {
 
   // ---------- public ----------
   function reset(chat) {
-    st.id = chat.id; st.messages = []; st.total = 0; st.context = null; st.meta = null; st.savedOk = true;
+    st.id = chat.id; st.echo = null; st.messages = []; st.total = 0; st.context = null; st.meta = null; st.savedOk = true;
     st.loading = true; st.error = ""; st.olderBusy = false; st.olderErr = ""; st.stick = true; st.top = 0; st.openTools = new Set();
     st.sig = ""; st.outputsAll = false; st.ask = null; st.sending = false; st.roundMsg = ""; st.fetching = false;
     stopSpeak(); closeSlash(); closeMenu(false);

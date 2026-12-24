@@ -33,6 +33,7 @@
 .pt-diamond { width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); border-radius: 1px; }
 /* the small amber dot with a count: another chat needs you */
 .pt-dot { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; font-size: 0.6875rem; font-weight: 700; line-height: 1; color: var(--surface); background: var(--warn); border-radius: 999px; box-shadow: 0 0 0 2px var(--surface); }
+.pt-dot[hidden] { display: none; }
 .pt-dot.sm { position: static; box-shadow: none; flex: none; }
 .pt .theme { width: var(--ctl); height: var(--ctl); border-radius: var(--rad); }
 .pt .tag { flex: none; }
