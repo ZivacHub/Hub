@@ -415,3 +415,10 @@ Layout: the two sections below. When a decision is answered, move its block from
 **Result:** the goal is one chat, usable from both places; no copy. Closed app chats already allow it (D54, T22). For a chat that is open but resting, the way to test (T38): the Hub ends that chat's resting program, then writes into the same chat; the app picks it up again from the saved file. A working chat is never touched.
 **Proposed, not decided:** building it that way; only after the test passes on a practice chat.
 **Affects:** Phase 19 (19.15), D40, D46, D54, D57
+**Test allowed (2026-12-24), his words:** "Ok, test it" (bring back the archived test chat "Hub · 11.5 Start with the PC: one Hub… · 21 Nov 01:04", stop only its own program, write to it from the Hub, archive it again).
+
+## D66 — The Hub's chat works the same way as the Claude app   [decided 2026-12-24]
+**The owner said (2026-12-24), his own words:** "So I can type in chats that are running, or start new chat, same system like in claude desktop app, so we can still pickup, handoff, and other commads (/), and if I press entern in hub it should run it the same way like if we pressed it in claude." and, with a picture of the next-step box: "if we get asked in claude smt like this and a button for awnser, we should get same thing in our hub asw."
+**Result:** (1) Enter sends at once, Shift+Enter makes a new line, no "Send this to the chat?" question any more for normal messages; (2) he can type in any chat, also one that is working (Claude's reading: the message waits and goes out when Claude is done, as in the app), and start new ones; (3) "/" commands work as in the app; (4) a question with buttons in a chat shows the same box with working buttons in the Hub, and a click sends that answer.
+**Replaces:** the ask-first step for normal messages in the chat box. Still asked first: "Save and continue in a new chat", Stop, Remote Control, copy.
+**Affects:** Phase 19 (19.15, new 19.16), D54, D57

@@ -62,3 +62,6 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 
 ## 2026-12-24 - Read-aloud button hidden (D60)
 - Ivan: "Yes, hide it". `READ_ALOUD = false` in public/chatview.js removes the speaker icon and the "Read aloud" line of the message menu; checked on sample data (0 speaker buttons, menu without the line, no console errors). The code stays for a later voice.
+
+## 2026-12-24 - Stopped at the limit before the T38 test; D65 and D66 written
+- 5-hour limit 92 percent (his stop sign is 90), week 75; resets 23:10 UTC. The old test chat local_4fda14bc is out of the archive, nothing sent to it yet. No code changed.
