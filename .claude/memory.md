@@ -33,3 +33,6 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 ## 2026-12-24 - Hub restarted by Claude at Ivan's word ("Cant you do it?")
 - How: checked that nothing was started from the Hub, stopped the app and its dashboard by process id, started `Start Hub App.bat` through explorer.exe (so it is not a child of the Claude app). Settings, cost and usage answer with the new code. First cost count 12.3 s, longest wait for another page meanwhile 1.2 s.
 - Seen once: after the start the Hub window was hidden; running the launcher again showed it. Cause not known; look at it if it happens again.
+
+## 2026-12-24 - Settings and Cost pages approved
+- Ivan: "Looks good" (asked: "Do the Settings and Cost pages look right to you?"). 21.8 is in progress; only the real try of "Save and continue in a new chat" is left.
