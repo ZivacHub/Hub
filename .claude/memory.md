@@ -72,3 +72,8 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 - Lesson: check `claude auth status --json` (free, 0.4 s) before touching a chat; a signed-out run still writes "Failed to authenticate" into the chat.
 - Lesson: whether something was started from the Hub is in GET /api/runtime (`startedByHub`), not /api/data (404). Two restarts were done on that wrong check; hub_state.json shows nothing had been started, so nothing was lost.
 - Remember: Start Hub App.bat right after ending the app may do nothing the first time; try again until 4780 answers.
+
+## 2026-12-25 - 19.15 and 19.16 tried for real, all work
+- From the Hub page on the practice chat: two messages in a row answered in order (10 and 27 s), after an app message the Hub freed the open chat by itself and "/info" ran in it; on a Hub chat Shift+Enter and Enter work. A fully typed command now goes out with one Enter.
+- Seen once: "may-split (open list unreadable after the run)" when the open-chats list timed out; the chat was fine.
+- Limits: week 88, 5-hour 91 percent: stopped.

@@ -1501,7 +1501,9 @@ export function createChatView(deps) {
   ta.addEventListener("keydown", (e) => {
     if (sl.open && sl.items.length) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sl.active = (sl.active + (e.key === "ArrowDown" ? 1 : sl.items.length - 1)) % sl.items.length; paintSlash(); return; }
-      if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); pickSlash(sl.active); return; }
+      const whole = e.key === "Enter" && ta.value.trim() === "/" + sl.items[sl.active].name;   // the whole command is typed already: Enter sends it (D66)
+      if (whole) closeSlash();
+      else if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); pickSlash(sl.active); return; }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSlash(); return; }
     }
     if (e.key === "Enter" && !e.shiftKey && !e.altKey && !e.isComposing) {
