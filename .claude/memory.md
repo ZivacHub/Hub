@@ -65,3 +65,10 @@ Append newest entries at the bottom. Format: `YYYY-MM-DD: what changed / why / p
 
 ## 2026-12-24 - Stopped at the limit before the T38 test; D65 and D66 written
 - 5-hour limit 92 percent (his stop sign is 90), week 75; resets 23:10 UTC. The old test chat local_4fda14bc is out of the archive, nothing sent to it yet. No code changed.
+
+## 2026-12-25 - 19.15 and 19.16 built: one chat from the Hub and the app (D65, D66)
+- lib/outbox.mjs (messages wait their turn, in memory), lib/appanswer.mjs (a resting app chat is freed, then answered in the same chat; working = wait; open question, background command, phone link = refused), actions chat-send / chat-unsend / chat-retry, page: Enter sends, waiting bubbles with Remove / Try again, answer buttons for the newest next-step box.
+- Seen on the real page: a second message waited; the failure was shown in words. Answer buttons checked with a made-up question (right text sent). No real answer yet: the command line is signed out.
+- Lesson: check `claude auth status --json` (free, 0.4 s) before touching a chat; a signed-out run still writes "Failed to authenticate" into the chat.
+- Lesson: whether something was started from the Hub is in GET /api/runtime (`startedByHub`), not /api/data (404). Two restarts were done on that wrong check; hub_state.json shows nothing had been started, so nothing was lost.
+- Remember: Start Hub App.bat right after ending the app may do nothing the first time; try again until 4780 answers.
