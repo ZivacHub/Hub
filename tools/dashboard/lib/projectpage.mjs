@@ -19,7 +19,7 @@ const msOf = (s) => Date.parse(s || "") || 0;
 // 17.5 (D54): a CLOSED app chat with Remote Control off and a real "open in the app" link gets an answer box. A cheap first look only:
 // the full D49 rule (lib/appanswer.mjs) is checked by the server right before anything is sent.
 const APP_LINK_RE = /^claude:\/\/claude\.ai\/epitaxy\/local_[0-9a-f-]{8,64}$/i;
-export const canAnswerApp = (c) => !!c && c.kind === "app" && c.state === "closed" && c.remoteControl === false && typeof c.openLink === "string" && APP_LINK_RE.test(c.openLink);
+export const canAnswerApp = (c) => !!c && c.kind === "app" && c.remoteControl !== true &&   /* open ones too: the engine frees a resting chat or waits (D65) */ typeof c.openLink === "string" && APP_LINK_RE.test(c.openLink);
 
 let libPromise = null; // the shared BUSNUS helper library (same one data.mjs uses), loaded only when real data is needed
 const busnusLib = () => (libPromise ??= import(pathToFileURL(join(homedir(), ".claude", "hooks", "lib", "busnus.mjs")).href));
@@ -260,11 +260,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   })());
   check("projectRoot: a registered home wins", (await projectRoot("Alpha", { known: ["Alpha"], busnusDir: tmp, registry: [{ name: "Alpha", home: root2 }] })) === resolve(root2));
 
-  // 17.5: canAnswerApp only for a closed app chat with Remote Control off and a real app link
-  check("canAnswerApp: closed app chat, Remote Control off -> true; Remote Control on, open, Hub, terminal -> false", (() => {
+  // 17.5 + D65: canAnswerApp for an app chat (closed or open) without Remote Control and with a real app link
+  check("canAnswerApp: app chat, closed or open, Remote Control not on -> true; Remote Control on, Hub, terminal, no real link -> false", (() => {
     const base = { kind: "app", state: "closed", remoteControl: false, openLink: "claude://claude.ai/epitaxy/local_0bac1d2e-0001" };
-    return canAnswerApp(base) === true && canAnswerApp({ ...base, remoteControl: true }) === false && canAnswerApp({ ...base, remoteControl: null }) === false
-      && canAnswerApp({ ...base, state: "idle" }) === false && canAnswerApp({ ...base, state: "working" }) === false && canAnswerApp({ ...base, kind: "hub" }) === false
+    return canAnswerApp(base) === true && canAnswerApp({ ...base, remoteControl: true }) === false && canAnswerApp({ ...base, remoteControl: null }) === true
+      && canAnswerApp({ ...base, state: "idle" }) === true && canAnswerApp({ ...base, state: "working" }) === true && canAnswerApp({ ...base, kind: "hub" }) === false
       && canAnswerApp({ ...base, kind: "terminal" }) === false && canAnswerApp({ ...base, openLink: null }) === false && canAnswerApp({ ...base, openLink: "claude://claude.ai/epitaxy/local_x1234567" }) === false && canAnswerApp({ ...base, openLink: "claude://resume?session=x" }) === false;
   })());
   check("canAnswerApp in the page: the closed app chat with Remote Control on gets false; every chat has the field", page.chats.every((c) => typeof c.canAnswerApp === "boolean") && appC.canAnswerApp === false && hubC.canAnswerApp === false);

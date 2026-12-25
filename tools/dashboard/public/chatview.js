@@ -205,6 +205,7 @@ export function createChatView(deps) {
     stick: true, top: 0, openTools: new Set(), sig: "", outputsAll: false,
     ask: null, sending: false, roundMsg: "",
     timer: null, timerMs: 0, fetching: false, sideOpen: null,
+    outbox: [],   // messages of this chat that wait in the Hub until Claude is done (D66)
     echo: null,   // { text, names, after }: the message just sent, shown at once until the saved chat file has it
   };
 
@@ -549,6 +550,8 @@ export function createChatView(deps) {
       for (const g of groups(st.messages)) kids.push(g.role === "user" ? userMsg(g.msgs[0]) : claudeMsg(g));
     }
     if (st.echo) kids.push(echoMsg(st.echo));
+    const lastMine = [...st.messages].reverse().find((m) => m.role === "user");
+    for (const x of st.outbox) if (!(x.state === "sending" && lastMine && textOf([lastMine]).trim() === x.text.trim())) kids.push(waitMsg(x));
     thread.replaceChildren(...kids);
     drawPinRows(); paintSpeak();
     if (opts.anchorOlder) scroll.scrollTop = prevTop + (scroll.scrollHeight - prevH);
@@ -648,6 +651,14 @@ export function createChatView(deps) {
     if (!parts.length) parts.push(h("div", { class: "cv-bubble" }, "(empty)"));
     return h("article", { class: "cv-msg cv-u", "data-mi": String(m.i), tabindex: "-1", "aria-label": "You" }, ...parts, actRow([m]));
   }
+  function waitMsg(x) {
+    const what = x.state === "failed" ? `Not sent. ${x.error}` : x.state === "sending" ? "Claude is answering…" : "Waits until Claude is done";
+    return h("article", { class: "cv-msg cv-u cv-wait" + (x.state === "failed" ? " bad" : ""), "aria-label": "You" },
+      x.text ? h("div", { class: "cv-bubble" }, x.text) : null,
+      h("p", { class: "cv-time" }, x.files ? `${x.files} file${x.files > 1 ? "s" : ""} · ` : "", what,
+        x.state === "failed" ? h("button", { class: "linkbtn", type: "button", "data-k": "retry-send", "data-id": x.qid }, "Try again") : null,
+        x.state === "sending" ? null : h("button", { class: "linkbtn", type: "button", "data-k": "unsend", "data-id": x.qid }, "Remove")));
+  }
   function echoMsg(e) {
     return h("article", { class: "cv-msg cv-u cv-echo", "aria-label": "You" },
       e.names.length ? h("p", { class: "cv-time" }, e.names.join(", ")) : null,
@@ -704,6 +715,13 @@ export function createChatView(deps) {
     const joined = texts.map((t) => t.toLowerCase());
     const chosen = opts.map((o) => { const l = plainLabel(o.label); return !!l && joined.some((t) => t === o.label.toLowerCase() || t === l || t.includes(l)); });
     const unmatched = answered && texts.length > 0 && !chosen.some(Boolean);
+    const live = b.source === "wrap_up" && !answered && qs.length === 1 && !multi && opts.length > 0 && writable() && !st.echo && !st.outbox.length && !st.messages.some((m) => m.role === "user" && m.i > Number(key.split(":")[0]));
+    if (live) return h("div", { class: "cv-q-wrap", "data-qkey": key },
+      b.recap ? h("p", { class: "cv-q-recap" }, b.recap) : null,
+      h("section", { class: "cv-q", "aria-label": "Question" },
+        h("header", { class: "cv-q-head" }, h("div", { class: "cv-q-ask" }, q.header ? h("span", { class: "cv-q-chip" }, q.header) : null, h("p", { class: "cv-q-text" }, q.question))),
+        h("div", { class: "cv-q-btns" }, ...opts.map((o, i) => h("button", { class: "btn" + (i === 0 ? " primary" : ""), type: "button", "data-k": "q-pick", "data-id": o.label, title: o.description || o.label, disabled: st.sending }, o.label)),
+          h("button", { class: "linkbtn", type: "button", "data-k": "q-other" }, "Write something else"))));
     const rows = opts.map((o, i) => h("li", { class: "cv-q-opt" + (chosen[i] ? " on" : ""), role: multi ? "checkbox" : "radio", "aria-checked": String(chosen[i]), "aria-disabled": "true" },
       h("span", { class: "cv-q-mark" + (multi ? " sq" : ""), "aria-hidden": "true" }, chosen[i] && multi ? icon("check") : null),
       h("span", { class: "cv-q-opt-tx" }, h("span", { class: "cv-q-lab" }, o.label), o.description ? h("span", { class: "cv-q-desc" }, o.description) : null)));
@@ -758,7 +776,7 @@ export function createChatView(deps) {
     let n = 0;
     for (const m of st.messages) for (const b of m.blocks || []) n += (b.text ? b.text.length : 0) + (b.output ? b.output.length : 0) + (b.status ? b.status.length : 0) + 1;
     const f = st.messages[0], l = st.messages[st.messages.length - 1];
-    return [st.id, st.messages.length, f ? f.i : "", l ? l.i : "", n, st.loading, st.error, st.olderBusy, st.olderErr, st.savedOk, st.meta && st.meta.olderPartCut, st.echo ? st.echo.after : ""].join("|");
+    return [st.id, mode().kind, st.messages.length, f ? f.i : "", l ? l.i : "", n, st.loading, st.error, st.olderBusy, st.olderErr, st.savedOk, st.meta && st.meta.olderPartCut, st.echo ? st.echo.after : "", st.outbox.map((x) => x.qid + x.state).join()].join("|");
   }
 
   // ---------- fetching ----------
@@ -769,6 +787,7 @@ export function createChatView(deps) {
   }
   function takeLog(j) {
     if (Array.isArray(j.messages)) merge(j.messages);
+    if (Array.isArray(j.outbox)) st.outbox = j.outbox;
     if (st.echo && st.messages.some((m) => m.role === "user" && m.i > st.echo.after)) st.echo = null;
     st.total = j.messagesTotal ?? st.total;
     if (j.context) st.context = j.context;
@@ -816,7 +835,7 @@ export function createChatView(deps) {
   function schedule() {
     if (!st.visible || !st.id) { clearTimeout(st.timer); st.timer = null; st.timerMs = 0; return; }
     const working = !!st.chat && st.chat.state === "working";
-    const ms = working ? (isHub() ? POLL_HUB_MS : POLL_WORKING_MS) : POLL_IDLE_MS;
+    const ms = st.outbox.length || (working && isHub()) ? POLL_HUB_MS : working ? POLL_WORKING_MS : POLL_IDLE_MS;
     if (st.timer && st.timerMs === ms) return;
     clearTimeout(st.timer);
     st.timerMs = ms;
@@ -985,7 +1004,7 @@ export function createChatView(deps) {
   const attDone = (id = st.id) => attList(id).filter((a) => a.status === "done");
   const attBusy = (id = st.id) => attList(id).some((a) => a.status === "uploading");
   const attLive = (id = st.id) => attList(id).filter((a) => a.status !== "error");
-  const canAttach = () => mode().kind === "hub-write" && !st.ask && !st.sending;
+  const canAttach = () => filesOk() && !st.ask && !st.sending;
   const sendReady = () => !st.sending && !attBusy() && (!!(drafts.get(st.id) || "").trim() || attDone().length > 0);
 
   function say(text) { attSay.textContent = ""; setTimeout(() => { attSay.textContent = text; }, 30); }
@@ -1105,7 +1124,7 @@ export function createChatView(deps) {
     }
     if (ch.kind === "app") {
       const appId = appIdOf(ch.openLink);
-      const canApp = ch.canAnswerApp === true && ch.state === "closed" && ch.remoteControl === false && !!appId;
+      const canApp = ch.canAnswerApp === true && ch.remoteControl !== true && !!appId;   // closed or open: the Hub frees a resting chat, or waits (D65)
       return canApp ? { kind: "app-write", appId } : { kind: "app-note", appId };
     }
     return { kind: "terminal" };
@@ -1117,10 +1136,11 @@ export function createChatView(deps) {
     if (ch.kind === "app" && m.appId) out.push(h("button", { class: "btn open-this", type: "button", "data-k": "open-app", "data-id": m.appId }, "Open it"));
     return out;
   }
-  const writable = (m = mode()) => m.kind === "hub-write" || m.kind === "app-write";
+  const writable = (m = mode()) => m.kind === "hub-write" || m.kind === "hub-working" || m.kind === "app-write";
+  const filesOk = (m = mode()) => m.kind === "hub-write" || m.kind === "hub-working";
   const PLACEHOLDER = {
-    "hub-write": "Write your message. Type / for commands.", "app-write": "Write your answer. Type / for commands.",
-    "hub-working": "Claude is working. You can write when it stops.", "hub-round": "A hand-off is running. You can write when it is finished.",
+    "hub-write": "Write your message. Type / for commands.", "app-write": "Write your message. Type / for commands.",
+    "hub-working": "Write your message. It goes out when Claude is done.", "hub-round": "A hand-off is running. You can write when it is finished.",
     "hub-rc": "Remote Control is on: answer it on your phone.", "hub-other": "This chat can't take a message from the Hub right now.",
     "app-note": "Answer it in the Claude app.", terminal: "Answer it in the terminal.", none: "",
   };
@@ -1132,7 +1152,7 @@ export function createChatView(deps) {
     const acts = [];
     let t = null;
     if (m.kind === "hub-working") {
-      t = text("Claude is working. You can write when it stops.", true);
+      t = text("Claude is working.", true);
       acts.push(h("button", { class: "btn", type: "button", "data-k": "stop", disabled: st.sending || !!st.ask }, "Stop"));
     } else if (m.kind === "hub-round") t = text("A hand-off is running. You can write when it is finished.", true);
     else if (m.kind === "hub-rc") {
@@ -1145,7 +1165,7 @@ export function createChatView(deps) {
       t = text(ch.state === "closed" ? (ch.remoteControl === true ? "This chat is closed and Remote Control is on. Answer it on your phone, or open it in the Claude app." : "This chat is closed. Answer it in the Claude app.") : "This chat runs in the Claude app.");
       acts.push(...openButtons(m));
     } else if (m.kind === "terminal") t = text("This chat runs in a terminal. Answer it there.");
-    else if (m.kind === "app-write") { t = text("This chat is closed. Answering here continues it in the Claude app."); acts.push(...openButtons(m)); }
+    else if (m.kind === "app-write") { t = text(ch.state === "working" ? "Claude is working in the Claude app. Your message goes out when it is done." : "This chat is from the Claude app. Writing here continues the same chat.", ch.state === "working"); acts.push(...openButtons(m)); }
     if (!t) return null;
     const bits = [];
     if (m.kind === "app-note" || m.kind === "terminal") {
@@ -1182,7 +1202,7 @@ export function createChatView(deps) {
       if (bn) kids.push(bn);
       if (asking) kids.push(askRow(st.ask));
       if (m.kind === "app-write") {
-        if (busy) kids.push(h("p", { class: "app-busy", role: "status" }, h("span", { class: "dot", "aria-hidden": "true" }), "Answering from the Hub. Don't type in this chat in the app until it is done."));
+        if (st.outbox.some((x) => x.state === "sending")) kids.push(h("p", { class: "app-busy", role: "status" }, h("span", { class: "dot", "aria-hidden": "true" }), "Claude is answering from the Hub. Don't type in this chat in the Claude app until it is done."));
         const res = results.get(st.id);
         if (res && !busy) kids.push(appResult(res));
       }
@@ -1191,20 +1211,20 @@ export function createChatView(deps) {
       ta.disabled = !can || busy; ta.readOnly = !!asking;
       ta.placeholder = PLACEHOLDER[m.kind] || "";
       countEl = h("span", { class: "cv-count" }, `${ta.value.length} / ${ANSWER_MAX}`);
-      const list = m.kind === "hub-write" ? attList() : [];
+      const list = filesOk(m) ? attList() : [];
       const locked = busy || !!asking;
-      const sendKey = m.kind === "app-write" ? "send-app" : "send";
+      const sendKey = "send";
       const sendOn = can && (m.kind === "app-write" ? !busy && hasText : sendReady());
-      const sendLabel = busy ? (m.kind === "app-write" ? "Answering…" : "Sending…") : attBusy() && m.kind === "hub-write" ? "Uploading…" : "Send";
+      const sendLabel = busy ? "Sending…" : attBusy() && filesOk(m) ? "Uploading…" : "Send";
       const box = h("div", { class: "cv-box" + (can ? "" : " off") },
         list.length ? h("ul", { class: "cv-chips", "aria-label": "Attached files" }, list.map((e) => chipEl(e, locked))) : null,
         h("label", { for: "cv-ta", class: "sr" }, "Your message"),
         ta,
         h("div", { class: "cv-box-foot" },
-          m.kind === "hub-write" ? h("button", { class: "cv-ibtn", type: "button", "data-k": "attach", "aria-label": "Attach files or pictures", title: "Attach files or pictures", disabled: locked }, icon("clip")) : h("span", {}),
+          filesOk(m) ? h("button", { class: "cv-ibtn", type: "button", "data-k": "attach", "aria-label": "Attach files or pictures", title: "Attach files or pictures", disabled: locked }, icon("clip")) : h("span", {}),
           h("button", { class: "btn primary cv-send", type: "button", "data-k": sendKey, disabled: !sendOn }, sendLabel)));
       kids.push(h("div", { class: "cv-boxwrap" }, slashEl, box));
-      if (can) kids.push(h("p", { class: "cv-hint", id: "cv-hint" }, h("span", {}, "Ctrl+Enter sends. Enter starts a new line.", m.kind === "hub-write" ? h("span", { class: "cv-hint-files" }, " Drop files here or paste a picture to attach it.") : null), countEl));
+      if (can) kids.push(h("p", { class: "cv-hint", id: "cv-hint" }, h("span", {}, "Enter sends. Shift+Enter starts a new line.", filesOk(m) ? h("span", { class: "cv-hint-files" }, " Drop files here or paste a picture to attach it.") : null), countEl));
       else kids.push(h("span", { id: "cv-hint", class: "sr" }, PLACEHOLDER[m.kind] || ""));
       composer.replaceChildren(...kids);
       paintSlash();
@@ -1336,6 +1356,45 @@ export function createChatView(deps) {
   }
   function cancelAsk() { if (!st.ask) return; const a = st.ask; st.ask = null; drawComposer(); drawContext(); drawHead(); drawSide(); focusBack(a); }
 
+  // Enter, the Send button and an answer button: out at once, no question first (D66). A working chat keeps it waiting; the server decides.
+  async function sendNow(text, withFiles) {
+    const m = mode(), id = st.id, t = String(text || "").trim();
+    if (!writable(m) || st.sending) return;
+    const files = withFiles && filesOk(m) ? attDone() : [];
+    if (withFiles && filesOk(m) && attBusy()) { setNote("Wait until the files have finished uploading.", true); return; }
+    if (!t && !files.length) return;
+    st.sending = true; results.delete(id); setNote(""); drawComposer();
+    const body = { action: "chat-send", id: m.kind === "app-write" ? m.appId : id, text: t };
+    if (files.length) body.attachments = files.map((x) => x.uploadId);
+    let r;
+    try { r = await send(body); } catch { r = { ok: false, error: "The Hub did not answer." }; }
+    if (st.id === id) st.sending = false;
+    if (r.ok) {
+      if (withFiles) {
+        if ((drafts.get(id) || "").trim() === t) { drafts.delete(id); if (st.id === id) ta.value = ""; }
+        const sent = new Set(body.attachments || []);
+        if (sent.size && atts.has(id)) atts.set(id, atts.get(id).filter((x) => !sent.has(x.uploadId)));
+      }
+      if (st.id === id) {
+        const last = st.messages[st.messages.length - 1];
+        if (r.queued || m.kind === "app-write") st.outbox = [...st.outbox, { qid: r.qid, text: t, state: r.queued && (st.chat || {}).state === "working" ? "waiting" : "sending", error: "", files: files.length }];
+        else st.echo = { text: t, names: files.map((x) => x.name), after: last ? last.i : -1 };
+        st.sig = signature(); withFocus(() => drawThread({ force: true }));
+      }
+    } else setNote(r.error || "It was not sent.", true);
+    if (st.id === id) { drawComposer(); drawHead(); drawSide(); if (withFiles) ta.focus({ preventScroll: true }); }
+    if (deps.onChanged) await deps.onChanged();
+    if (st.id === id) { schedule(); setTimeout(() => { if (st.id === id) refresh(); }, 1500); }
+  }
+  async function unsend(qid, action = "chat-unsend") {
+    const m = mode(); let r;
+    try { r = await send({ action, id: m.appId || st.id, qid }); } catch { r = { ok: false, error: "The Hub did not answer." }; }
+    if (!r.ok) setNote(r.error || "That did not work.", true);
+    else if (action === "chat-unsend") st.outbox = st.outbox.filter((x) => x.qid !== qid);
+    else st.outbox = st.outbox.map((x) => (x.qid === qid ? { ...x, state: "sending" } : x));
+    drawThread({ force: true }); schedule(); refresh({ force: true });
+  }
+
   async function confirmAsk() {
     const a = st.ask;
     if (!a || a.chatId !== st.id || st.sending) { cancelAsk(); return; }
@@ -1415,14 +1474,14 @@ export function createChatView(deps) {
     drafts.set(st.id, ta.value);
     if (countEl) countEl.textContent = `${ta.value.length} / ${ANSWER_MAX}`;
     const b = composer.querySelector('[data-k="send"], [data-k="send-app"]');
-    if (b) b.disabled = !writable() || (b.dataset.k === "send" ? !sendReady() : !ta.value.trim() || st.sending);
+    if (b) b.disabled = !writable() || (filesOk() ? !sendReady() : !ta.value.trim() || st.sending);
     autosize();
   }
   ta.addEventListener("input", () => { onDraftChange(); updateSlash(); });
   ta.addEventListener("paste", (e) => {
     const cd = e.clipboardData;
     if (!cd || !cd.files || !cd.files.length || cd.getData("text/plain")) return;   // text pastes as text; a picture on its own is attached
-    if (mode().kind !== "hub-write") return;
+    if (!filesOk()) return;
     e.preventDefault();
     if (canAttach()) addFiles(cd.files);
   });
@@ -1445,10 +1504,9 @@ export function createChatView(deps) {
       if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); pickSlash(sl.active); return; }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSlash(); return; }
     }
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    if (e.key === "Enter" && !e.shiftKey && !e.altKey && !e.isComposing) {
       e.preventDefault();
-      if (st.ask) return;
-      startAsk(mode().kind === "app-write" ? "send-app" : "send");
+      if (!st.ask) sendNow(ta.value, true);
     }
   });
 
@@ -1542,7 +1600,12 @@ export function createChatView(deps) {
     if (k === "fork") { if (!b.disabled) startAsk("fork"); return; }
     if (k === "resume") { if (!ta.disabled) { ta.focus(); composer.scrollIntoView({ block: "nearest" }); } return; }
     if (k === "rc-toggle") { startAsk("rc"); return; }
-    if (k === "send" || k === "send-app" || k === "stop" || k === "handoff" || k === "pickup" || k === "round") { startAsk(k); return; }
+    if (k === "send") { if (!st.ask) sendNow(ta.value, true); return; }
+    if (k === "retry-send") { unsend(b.dataset.id, "chat-retry"); return; }
+    if (k === "unsend") { unsend(b.dataset.id); return; }
+    if (k === "q-pick") { if (!b.disabled) sendNow(b.dataset.id, false); return; }
+    if (k === "q-other") { if (!ta.disabled) ta.focus(); return; }
+    if (k === "stop" || k === "handoff" || k === "pickup" || k === "round") { startAsk(k); return; }
     if (k === "yes") { confirmAsk(); return; }
     if (k === "cancel") { cancelAsk(); return; }
     if (k === "round-dismiss") { const r = roundOf(st.id); if (r) { r.dismissed = true; drawRound(); drawContext(); drawComposer(); } return; }
@@ -1559,7 +1622,7 @@ export function createChatView(deps) {
 
   // ---------- public ----------
   function reset(chat) {
-    st.id = chat.id; st.echo = null; st.messages = []; st.total = 0; st.context = null; st.meta = null; st.savedOk = true;
+    st.id = chat.id; st.echo = null; st.outbox = []; st.messages = []; st.total = 0; st.context = null; st.meta = null; st.savedOk = true;
     st.loading = true; st.error = ""; st.olderBusy = false; st.olderErr = ""; st.stick = true; st.top = 0; st.openTools = new Set();
     st.sig = ""; st.outputsAll = false; st.ask = null; st.sending = false; st.roundMsg = ""; st.fetching = false;
     stopSpeak(); closeSlash(); closeMenu(false);

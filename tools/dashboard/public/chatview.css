@@ -364,3 +364,9 @@
   .cv-cbanner { padding: var(--sp-3); }
   .mn { min-width: min(18rem, calc(100vw - 16px)); }
 }
+
+/* answer buttons under a question, and messages that wait their turn (D66) */
+.cv-q-btns { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-4); }
+.cv-wait .cv-bubble { opacity: 0.72; }
+.cv-wait .cv-time { display: flex; gap: var(--sp-2); align-items: baseline; white-space: normal; }
+.cv-wait.bad .cv-time { color: var(--warn); }

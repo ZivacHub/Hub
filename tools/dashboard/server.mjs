@@ -33,7 +33,8 @@ import { makeDoneTracker } from "./lib/done.mjs";
 import { loadGamesConfig, makeGameDetector, makeIgnoreStore, normName, startProbe } from "./lib/game.mjs";
 import { loadThrottleConfig, makeThrottle } from "./lib/throttle.mjs";
 import { makePauses } from "./lib/pauses.mjs";
-import { makeAppAnswer } from "./lib/appanswer.mjs";
+import { makeAppAnswer, commandLineSignedIn } from "./lib/appanswer.mjs";
+import { makeOutbox } from "./lib/outbox.mjs";
 import { makeHandoffRound } from "./lib/handoffround.mjs";
 import { makePins, MAX_PINS } from "./lib/pins.mjs";
 import { readChatImage } from "./lib/chatimage.mjs";
@@ -153,7 +154,14 @@ async function chatLogApi(sp) {
   if (DEMO) return chatLogLib.demoChatLog({ ...q, demoJson: chatLogSample, chatList: demoChats() });
   let hub = chats.list();
   const cl = await chatlist.readChats({ hubChats: () => (hub = chats.list()), redact: real.redact });
-  return chatLogLib.readChatLog({ ...q, chatList: cl, hubChats: hub, appRecords: chatlist.readAppRecords(), redact: real.redact });
+  const r = await chatLogLib.readChatLog({ ...q, chatList: cl, hubChats: hub, appRecords: chatlist.readAppRecords(), redact: real.redact });
+  // the messages of this chat that still wait in the outbox (D66); an app chat's outbox is kept under its app id
+  if (r.status === 200) {
+    const c = (cl.projects || []).flatMap((p) => p.chats || []).find((x) => x && x.id === q.id);
+    const m = c && c.kind === "app" ? /(local_[0-9a-f-]{8,64})$/i.exec(c.openLink || "") : null;
+    r.body = { ...r.body, outbox: outboxHooks.box.list(m ? m[1] : q.id).map((x) => ({ ...x, text: real.redact(x.text), error: real.redact(x.error) })) };
+  }
+  return r;
 }
 
 // Usage meter (Phase 21.2, read only): GET /api/usage[?live=0]. live=0 = never ask claude now (cached numbers only). Shape: docs/plan/phases/21-usage-meter.md.
@@ -278,7 +286,7 @@ const api = {
 };
 
 const hostOk = (h) => /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(h || ""); // blocks DNS-rebinding tricks
-const ACTIONS = ["start", "stop", "open-claude", "autostart", "game-off", "game-on", "game-ignore", "game-unignore", "chat-start", "chat-answer", "chat-stop", "chat-app-link", "chat-remote-control", "chat-open-app", "chat-answer-app", "chat-handoff-round", "chat-fork", "chat-pin", "settings-set"];
+const ACTIONS = ["start", "stop", "open-claude", "autostart", "game-off", "game-on", "game-ignore", "game-unignore", "chat-start", "chat-answer", "chat-stop", "chat-app-link", "chat-remote-control", "chat-open-app", "chat-answer-app", "chat-send", "chat-unsend", "chat-retry", "chat-handoff-round", "chat-fork", "chat-pin", "settings-set"];
 const err = (m) => JSON.stringify({ ok: false, error: m });
 
 // Game mode buttons (step 13.4). No names come from the page except the app to ignore, and that must be the app the Hub itself is showing.
@@ -347,6 +355,42 @@ async function appAnswer(body) {
     return { ok: false, status: "refused", error: "The Hub can not answer that chat. Look at the page again." };
   }
   return appAnswerHooks.engine.answer({ appId: body.appId, text: body.text });
+}
+
+// Typing in a chat (D66): the page sends one message to a Hub chat (id "h-...") or an app chat (id "local_..."). A chat that is working keeps it waiting
+// in the outbox (lib/outbox.mjs) until Claude is done. Every rule stays with the two engines; the outbox only decides WHEN to ask them.
+const HUB_ID = /^h-[a-z0-9-]{3,60}$/i, LOCAL_ID = /^local_[0-9a-f-]{8,64}$/i;
+const SIGNED_OUT = "Claude is signed out for the Hub on this PC, so nothing was sent. Tell Claude in the app: \"sign the Hub in\". Then press Try again.";
+const outboxHooks = {
+  signedIn: () => commandLineSignedIn(),
+  box: makeOutbox({
+    log: (...a) => gameLog(...a),
+    deliver: async ({ key, kind, text, attachments }) => {
+      if (!(await outboxHooks.signedIn())) return { ok: false, error: SIGNED_OUT };   // before a resting chat is freed or anything is written into it
+      if (kind === "app") return appAnswerHooks.engine.answer({ appId: key, text });
+      const c = chatHooks.engine.list().find((x) => x && x.id === key);
+      if (c && c.state === "working") return { wait: true };
+      const r = await chatHooks.engine.answer({ id: key, text, ...(attachments ? { attachments } : {}) });
+      if (attachments && r && r.ok === true) dropPictures(key, attachments);
+      return r;
+    },
+  }),
+};
+const SEND_KEYS = new Set(["action", "id", "text", "attachments", "confirm"]), UNSEND_KEYS = new Set(["action", "id", "qid", "confirm"]);
+async function sendAction(body) {
+  const id = body.id, hub = typeof id === "string" && HUB_ID.test(id), app = typeof id === "string" && LOCAL_ID.test(id);
+  if (Object.keys(body).some((k) => !SEND_KEYS.has(k)) || (!hub && !app) || typeof body.text !== "string") return { ok: false, error: "The Hub can not send to that chat. Look at the page again." };
+  const at = attachmentsOf(body); if (at.bad) return attachRefused("chat-send", id);
+  if (app && at.ids) return { ok: false, error: "Files can only be sent to chats made in the Hub." };
+  const text = body.text.trim();
+  if ((!text && !at.ids) || text.length > 4000) return { ok: false, error: "The message must be 1 to 4000 characters." };
+  if (hub && !chatHooks.engine.list().some((c) => c && c.id === id)) return { ok: false, error: "Unknown chat." };
+  const r = await outboxHooks.box.add({ key: id, kind: hub ? "hub" : "app", text, attachments: at.ids }, { fast: hub });
+  return r.ok ? { ...r, message: r.queued ? "It goes out when Claude is done." : "Sent." } : r;
+}
+function unsendAction(body) {
+  if (Object.keys(body).some((k) => !UNSEND_KEYS.has(k)) || typeof body.id !== "string" || typeof body.qid !== "string") return { ok: false, error: "The Hub can not remove that message." };
+  return body.action === "chat-retry" ? outboxHooks.box.retry(body.id, body.qid) : outboxHooks.box.remove(body.id, body.qid);
 }
 
 // "Hand off and pick up" (19.3): the page sends ONLY the Hub chat id; the engine (lib/handoffround.mjs) sends /handoff, checks handoff.md really changed,
@@ -561,6 +605,8 @@ async function chatAction(body) {
   if (body.action === "chat-handoff-round") return handoffRound(body);
   if (body.action === "chat-open-app") return openApp(body);
   if (body.action === "chat-answer-app") return appAnswer(body);
+  if (body.action === "chat-send") return sendAction(body);
+  if (body.action === "chat-unsend" || body.action === "chat-retry") return unsendAction(body);
   // workflow (D44): the chat first runs /pickup, unless the page says exactly false (the "Skip the project workflow" tick)
   if (body.action === "chat-fork") return forkAction(body);
   if (body.action === "chat-start") {
@@ -760,6 +806,20 @@ server.listen(PORT, HOST, async () => {
   aaOpen = [];
   const aaGood = await aa({ appId: AA, text: "Hello" }); const aaJ = JSON.parse(aaGood.text);
   ok("chat-answer-app with a known closed chat runs once with the saved-file id and folder from the record; reply redacted", aaJ.ok === true && aaJ.status === "done" && aaJ.reply === "Fake reply [hidden]" && aaRuns.length === 1 && aaRuns[0].sessionId === AU && aaRuns[0].cwd === join(aaRoot, "Hub") && aaRuns[0].text === "Hello");
+  const cs1 = async (o) => JSON.parse((await raw("/api/action", json, cj({ action: "chat-send", ...o }), "POST")).text);
+  const runsBefore = aaRuns.length;
+  ok("chat-send refuses a strange id, extra fields, empty and over-long text, files for an app chat; nothing run", (await Promise.all([{ id: "x", text: "a" }, { id: AA, text: "a", cwd: "C:\\Windows" }, { id: AA, text: " " }, { id: AA, text: "x".repeat(4001) }, { id: AA, text: "a", attachments: ["a".repeat(32)] }, { id: "h-20200101-000000-none", text: "a" }].map(cs1))).every((r) => r.ok === false) && aaRuns.length === runsBefore);
+  {
+    const was = [outboxHooks.signedIn, appAnswerHooks.engine]; let asked = 0;
+    appAnswerHooks.engine = { answer: async () => { asked++; return { ok: true }; } };
+    outboxHooks.signedIn = async () => false; const so = await cs1({ id: AA, text: "Hello" }); await new Promise((d) => setTimeout(d, 80)); const l1 = outboxHooks.box.list(AA);
+    ok("chat-send while Claude is signed out: said in words, the chat is not touched", so.ok === true && asked === 0 && l1.length === 1 && l1[0].state === "failed" && l1[0].error === SIGNED_OUT);
+    outboxHooks.signedIn = async () => true; const rr = JSON.parse((await raw("/api/action", json, cj({ action: "chat-retry", id: AA, qid: l1[0] && l1[0].qid }), "POST")).text); await new Promise((d) => setTimeout(d, 80));
+    ok("chat-retry sends it once after signing in", rr.ok === true && asked === 1 && outboxHooks.box.list(AA).length === 0);
+    [outboxHooks.signedIn, appAnswerHooks.engine] = was;
+  }
+  ok("chat-send without the token is refused", (await raw("/api/action", { ...json, "X-Hub-Token": "" }, cj({ action: "chat-send", id: AA, text: "x" }), "POST")).status === 403);
+  ok("chat-unsend of an unknown message is refused in words", JSON.parse((await raw("/api/action", json, cj({ action: "chat-unsend", id: AA, qid: "nope" }), "POST")).text).ok === false);
   ok("chat-answer-app logs one line per request, never the text", aaLogs.length >= 1 && aaLogs.every((l) => l.startsWith("chat-answer-app ") && !l.includes("Hello")) && aaLogs.some((l) => l === "chat-answer-app " + AA + " ok done"));
   // the real route in --demo mode: a separate sample-data server on a spare port answers "buttons off" (its engine does not even exist there)
   ok("chat-answer-app in --demo mode: 'Sample data mode: the buttons are switched off.' and nothing starts", await (async () => {

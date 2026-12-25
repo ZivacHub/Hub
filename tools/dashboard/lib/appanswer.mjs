@@ -1,16 +1,18 @@
 // Answer a CLOSED app chat from the Hub (Phase 17, step 17.5, decision D54).
 // "Closed" = the Claude app has a record for the chat (T14) but no program runs it. The answer goes into the SAME chat through
 // `claude -p --resume <saved-file id>`, run by the Hub, ONLY when the D49 rule holds (docs/reference/CLAUDE_CONTROL.md, "Added 2026-11-21"):
-//   1. the saved-file id is NOT in `claude agents --json` (and that list could be read);
+//   1. the saved-file id is NOT in `claude agents --json` (and that list could be read). A chat that is open but RESTING is freed first (D65,
+//      tested as T38 on 2026-12-24): its own program is ended, the app notices nothing and carries on from the saved file with its next message.
+//      Never freed: a chat that works (the caller waits), one with an open question in the app, or one that still runs a command in the background;
 //   2. the app record exists, is not archived, and its folder is a project folder (the folder the Hub runs claude in);
-//   3. the saved chat file has not changed for at least 60 seconds;
+//   3. the saved chat file has not changed for a few seconds;
 //   4. at most one answer per chat at a time (this module's own busy list);
 //   5. right AFTER the run the open list is read again: if the chat appeared meanwhile, the result says "may be split".
 // Also refused: Remote Control on (not tested; answer on the phone), a chat that is one of the Hub's own chats.
 // Every check is done by code right before sending; nothing about the chat (id, folder) is taken from the page, only the app id and the text.
 //   node tools/dashboard/lib/appanswer.mjs --selftest     (fakes only: never runs the real claude, never touches a real chat)
 import { spawn, spawnSync, execFile } from "node:child_process";
-import { statSync, readdirSync } from "node:fs";
+import { statSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +21,7 @@ import { readAppRecords } from "./chatlist.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BUSNUS = resolve(HERE, "..", "..", "..", "..");
 export const MAX_TEXT = 4000;            // the same limit as chat-answer (lib/chats.mjs MAX_TEXT); the self-test checks they still match
-export const QUIET_MS = 60_000;          // rule 3: the saved file must be this quiet
+export const QUIET_MS = 3_000;          // rule 3: the saved file must be this quiet
 export const RUN_MS = 10 * 60_000;       // time limit for one answer (a real task with tools can take minutes)
 const PERMISSION_MODE = "auto";          // the same fixed mode as the Hub's own answer (D39, lib/chats.mjs); nothing can change it
 const APP_ID_RE = /^local_[0-9a-f-]{8,64}$/i;
@@ -40,8 +42,12 @@ export const SAY = {
   busy: "The Hub is already answering this chat. Wait for that answer to finish.",
   listUnreadable: "Can't check whether this chat is open in the app, so nothing was sent. Try again in a moment.",
   open: "This chat is open in the app: answer it there, so it does not split in two.",
+  working: "Claude is still working in this chat.",
+  waiting: "This chat waits for a click in the Claude app (a question or a permission). Answer that there first.",
+  background: "This chat still runs something in the background, so the Hub left it alone. Answer it in the app.",
+  notFreed: "The Claude app did not let go of this chat, so nothing was sent. Try again, or answer it in the app.",
   noFile: "Can't find this chat's saved file, so nothing was sent. Open it in the app.",
-  recent: "The chat changed less than a minute ago, so nothing was sent. Try again in a moment.",
+  recent: "The chat changed a moment ago, so nothing was sent. Try again in a moment.",
   done: "Done: Claude answered in the same chat.",
   maySplit: "Claude replied, but the chat may be split: check it in the app.",
   copy: "Claude answered in a copy of the chat, not the chat itself: check it in the app.",
@@ -129,6 +135,43 @@ function makeListOpen(prog) {
   });
 }
 
+/** Is Claude's command line signed in? Everything the Hub sends goes through it. false only when it says so itself; can't tell = true. Free, about 0.4 s. */
+export function commandLineSignedIn(prog = ["claude"]) {
+  return new Promise((done) => {
+    try {
+      execFile(prog[0], [...prog.slice(1), "auth", "status", "--json"], { timeout: 6000, windowsHide: true, shell: false, encoding: "utf8" }, (_e, out) => {
+        try { done(JSON.parse(out).loggedIn !== false); } catch { done(true); }
+      });
+    } catch { done(true); }
+  });
+}
+
+/** Is this chat linked to the phone right now? Only the running program's live file knows (T37b); unreadable = no. */
+export function phoneLinked(sessionId, dir = join(homedir(), ".claude", "sessions")) {
+  try {
+    for (const f of readdirSync(dir)) {
+      if (!/^\d+\.json$/.test(f)) continue;
+      try { const j = JSON.parse(readFileSync(join(dir, f), "utf8")); if (j && j.sessionId === sessionId && j.bridgeSessionId) return true; } catch { /* skip */ }
+    }
+  } catch { /* none */ }
+  return false;
+}
+
+/**
+ * Ends the resting program of ONE open app chat. The program must be a claude program that carries exactly this chat's id, and must not have a
+ * shell running under it (a command still going in the background). Returns "ok" | "background" | "no".
+ */
+export function freeResting({ pid, sessionId }) {
+  return new Promise((done) => {
+    if (process.platform !== "win32" || !Number.isInteger(pid) || pid < 8 || !UUID_RE.test(sessionId)) return done("no");
+    const ps = `$p=Get-CimInstance Win32_Process -Filter "ProcessId=${pid}"; if(-not $p -or $p.Name -ne 'claude.exe' -or $p.CommandLine -notmatch '--resume[= ]${sessionId}|--session-id[= ]${sessionId}'){'no';exit}; if(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid}" | Where-Object { $_.Name -in 'bash.exe','powershell.exe','pwsh.exe','sh.exe' }){'background';exit}; taskkill /PID ${pid} /T /F | Out-Null; 'ok'`;
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ps], { timeout: 15000, windowsHide: true, encoding: "utf8" }, (e, out) => {
+      const w = String(out || "").trim().split(/\s+/).pop();
+      done(!e && (w === "ok" || w === "background") ? w : "no");
+    });
+  });
+}
+
 /**
  * The engine. Every outside piece can be replaced (the self-tests use fakes for all of them):
  *  listOpen()          -> array | null (null or a throw = can't read)        default: `claude agents --json`
@@ -136,6 +179,7 @@ function makeListOpen(prog) {
  *  hubChats()          -> the Hub's own chats ({ sessionId })                 default: none
  *  fileMtime(cwd, sid) -> ms | null (the saved chat file's last change)       default: ~/.claude/projects/<encoded cwd>/<sid>.jsonl
  *  run({ cwd, sessionId, text, timeoutMs }) -> { code, out, err, timedOut }   default: runClaude with `claude`
+ *  free({ pid, sessionId }) -> "ok" | "background" | "no"                    default: freeResting; only called for a listed chat that is idle
  *  root (the projects folder), now(), log(action, id, result), redact(text), quietMs, timeoutMs
  */
 export function makeAppAnswer(opts = {}) {
@@ -147,6 +191,9 @@ export function makeAppAnswer(opts = {}) {
   const hubChats = opts.hubChats || (() => []);
   const fileMtime = opts.fileMtime || ((cwd, sid) => { try { return statSync(join(sessionsDir, encodeCwd(cwd), sid + ".jsonl")).mtimeMs; } catch { return null; } });
   const run = opts.run || ((o) => runClaude({ prog, ...o }));
+  const free = opts.free || freeResting;
+  const linked = opts.linked || phoneLinked;
+  const freeWaitMs = Number.isFinite(opts.freeWaitMs) ? opts.freeWaitMs : 10_000;
   const now = opts.now || (() => Date.now());
   const log = typeof opts.log === "function" ? opts.log : () => {};
   const redact = typeof opts.redact === "function" ? opts.redact : (s) => s;
@@ -193,15 +240,30 @@ export function makeAppAnswer(opts = {}) {
     if (busy.has(sid)) return refuse(appId, SAY.busy);                       // rule 4
     busy.add(sid);                                                            // taken BEFORE the first wait: a second click is refused at once
     try {
-      const open = await readOpen();                                          // rule 1
+      let open = await readOpen();                                            // rule 1
       if (!open) return refuse(appId, SAY.listUnreadable);
-      if (listed(open, sid)) return refuse(appId, SAY.open);
+      const mine = open.filter((e) => e && e.sessionId === sid);
+      if (mine.length) {                                                      // open in the app: only a resting chat may be freed (D65)
+        if (mine.some((e) => e.status === "busy")) return { ok: false, wait: true, status: "refused", error: SAY.working };
+        if (mine.some((e) => e.status === "waiting")) return refuse(appId, SAY.waiting);
+        if (mine.length !== 1 || mine[0].status !== "idle" || !Number.isInteger(mine[0].pid)) return refuse(appId, SAY.open);
+        if (linked(sid)) return refuse(appId, SAY.rc);                         // the phone link of an open chat: not tested yet
+        const m0 = fileMtime(first.rec.cwd, sid);
+        if (typeof m0 === "number" && now() - m0 < quietMs) return { ok: false, wait: true, status: "refused", error: SAY.recent };
+        let f; try { f = await free({ pid: mine[0].pid, sessionId: sid }); } catch { f = "no"; }
+        if (f === "background") return refuse(appId, SAY.background);
+        if (f !== "ok") return refuse(appId, SAY.notFreed);
+        const t0 = Date.now();
+        do { open = await readOpen(); if (open && !listed(open, sid)) break; await new Promise((d) => setTimeout(d, 250)); } while (Date.now() - t0 < freeWaitMs);
+        if (!open || listed(open, sid)) return refuse(appId, SAY.notFreed);
+        note(appId, "freed");
+      }
       const again = recordCheck(appId);                                       // rule 2 again: the list took a moment
       if (again.error) return refuse(appId, again.error);
       if (again.rec.cliSessionId !== sid) return refuse(appId, SAY.unknown);
       const m = fileMtime(again.rec.cwd, sid);                                // rule 3
       if (typeof m !== "number" || !Number.isFinite(m)) return refuse(appId, SAY.noFile);
-      if (now() - m < quietMs) return refuse(appId, SAY.recent);
+      if (now() - m < quietMs && !mine.length) return { ok: false, wait: true, status: "refused", error: SAY.recent };
       // nothing waits between the checks above and the start below
       let r;
       try { r = await run({ cwd: again.folder, sessionId: sid, text: t, timeoutMs }); } catch (e) { r = { code: "spawn", out: "", err: String(e && e.message || e) }; }
@@ -260,10 +322,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     appRecords: () => recs, hubChats: () => hubs,
     listOpen: async () => { if (open === "throw") throw new Error("agents failed"); return open; },
     fileMtime: (cwd, sid) => (sid in mtimes ? mtimes[sid] : null),
+    free: async (o) => { frees.push(o); if (freeSays === "ok") open = []; return freeSays; }, freeWaitMs: 300, linked: () => false,   // never the real one: it ends programs
     run: async (o) => { runs.push(o); if (runImpl) return runImpl(o); return okResult(o.sessionId, o.text); },
     ...extra,
   });
-  const A = "local_a0000001-0001";
+  const A = "local_a0000001-0001"; let frees = [], freeSays = "ok";
 
   // the happy path and what goes to the run
   fresh(); let e = eng(); let r = await e.answer({ appId: A, text: "  Hello SECRET1 there  " });
@@ -276,7 +339,18 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   // rule 1
   fresh(); e = eng(); open = [{ sessionId: U(1), kind: "interactive", pid: 123, status: "idle" }];
   r = await e.answer({ appId: A, text: "x" });
-  check("rule 1: chat in the open list -> refused, nothing run", r.ok === false && r.error === SAY.open && runs.length === 0);
+  check("D65: open but resting -> its own program is ended, then sent once into the same chat", r.ok === true && r.status === "done" && runs.length === 1 && frees.length === 1 && frees[0].pid === 123 && frees[0].sessionId === U(1));
+  const openAs = async (status, says = "ok", extra = {}) => { fresh(); frees = []; freeSays = says; const x = eng(extra); open = [{ sessionId: U(1), kind: "interactive", pid: 123, status }]; if (extra.recent) mtimes[U(1)] = T - 500; return x.answer({ appId: A, text: "x" }); };
+  r = await openAs("busy"); check("D65: a working chat is never touched: wait", r.ok === false && r.wait === true && r.error === SAY.working && !frees.length && !runs.length);
+  r = await openAs("waiting"); check("D65: an open question in the app is never touched: refused in words", r.error === SAY.waiting && !r.wait && !frees.length && !runs.length);
+  r = await openAs("strange"); check("D65: an unknown status is refused", r.error === SAY.open && !frees.length && !runs.length);
+  r = await openAs("idle", "background"); check("D65: a command still running in the background -> refused, nothing run", r.error === SAY.background && !runs.length);
+  r = await openAs("idle", "no"); check("D65: not this chat's program -> refused, nothing run", r.error === SAY.notFreed && !runs.length);
+  r = await openAs("idle", "ok", { free: async () => "ok" }); check("D65: still listed after the wait -> refused, nothing run", r.error === SAY.notFreed && !runs.length);
+  r = await openAs("idle", "ok", { recent: true }); check("D65: its file changed a moment ago -> wait, not freed", r.wait === true && !frees.length && !runs.length);
+  r = await openAs("idle", "ok", { linked: () => true }); check("D65: linked to the phone right now -> refused, not freed", r.error === SAY.rc && !frees.length && !runs.length);
+  check("the real freeing refuses a program that is not claude with this chat's id", (await freeResting({ pid: process.pid, sessionId: U(1) })) === "no" && (await freeResting({ pid: 0, sessionId: U(1) })) === "no" && (await freeResting({ pid: process.pid, sessionId: "x; calc" })) === "no");
+  freeSays = "ok";
   fresh(); e = eng(); open = [{ sessionId: U(1) }];
   check("rule 1: listed even without a pid -> refused", (await e.answer({ appId: A, text: "x" })).error === SAY.open && runs.length === 0);
   fresh(); e = eng(); open = "throw";
@@ -306,8 +380,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   check("rule 2 checked again right before sending (archived meanwhile) -> refused", (await e.answer({ appId: A, text: "x" })).error === SAY.archived && runs.length === 0);
 
   // rule 3
-  fresh(); mtimes[U(1)] = T - 59_000; e = eng();
-  check("rule 3: saved file changed 59 s ago -> refused", (await e.answer({ appId: A, text: "x" })).error === SAY.recent && runs.length === 0);
+  fresh(); mtimes[U(1)] = T - 2_000; e = eng();
+  check("rule 3: saved file changed 2 s ago -> refused", (await e.answer({ appId: A, text: "x" })).error === SAY.recent && runs.length === 0);
   fresh(); mtimes[U(1)] = T - 61_000; e = eng();
   check("rule 3: saved file changed 61 s ago -> sent", (await e.answer({ appId: A, text: "x" })).ok === true && runs.length === 1);
   fresh(); mtimes[U(1)] = T - 60_000; e = eng();
@@ -422,8 +496,8 @@ else {
   let seen = 0;
   const eFile = makeAppAnswer({ root, sessionsDir: sdir, appRecords: () => recs, listOpen: async () => [], now: () => realNow, run: async (o) => { seen++; return okResult(o.sessionId, o.text); } });
   check("default file-time reader: a quiet saved file (61 s) -> sent", (await eFile.answer({ appId: A, text: "x" })).ok === true && seen === 1);
-  fs.utimesSync(sf, new Date(realNow - 59_000), new Date(realNow - 59_000));
-  check("default file-time reader: 59 s -> refused", (await eFile.answer({ appId: A, text: "x" })).error === SAY.recent && seen === 1);
+  fs.utimesSync(sf, new Date(realNow - 2_000), new Date(realNow - 2_000));
+  check("default file-time reader: 2 s -> refused", (await eFile.answer({ appId: A, text: "x" })).error === SAY.recent && seen === 1);
   check("default file-time reader: chat of another folder has no file -> refused", (await eFile.answer({ appId: "local_a0000008-0008", text: "x" })).error === SAY.noFile && seen === 1);
 
   fs.rmSync(tmp, { recursive: true, force: true });
